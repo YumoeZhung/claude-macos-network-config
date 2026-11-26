@@ -31,7 +31,7 @@
 
 ## 检查结果
 
-每项填写“通过 / 失败 / 未验证”，并附证据。仅配置值不能替代运行结果。
+每项填写“通过 / 失败 / 未验证”，在证据栏注明设备、采样时间及来源，例如 Mac 实际 TUN、Mac 隔离内核或用户在手机浏览器的反馈。
 
 | 项目 | 状态 | 证据 |
 |---|---|---|
@@ -43,8 +43,10 @@
 | DNS 上游实际代理链 | | |
 | WildAI / IPinfo.CV 综合初筛字段（非总分） | | |
 | Net.Coffee 网站分流：各目标 IPv4 出口、域名、规则链 | | |
+| CleanIP 三个主站各自回显的 IP、浏览器 IPv4 及 IPv6 探测结果 | | |
+| 同一实际出口的 CleanIP 商业 VPN 标签、Net.Coffee 滥用记录及各自评分栏目 | | |
 | 国内出口逐项解释：预期业务直连 / 意外直连 / 待核查 | | |
-| BrowserLeaks / DNSLeakTest | | |
+| BrowserLeaks / DNSLeakTest Extended 的解析器、运营商、城市及轮次 | | |
 | Net.Coffee / IPinfo.CV 独立 DNS 测试（如执行） | | |
 | WebRTC 有效公网候选、HTTP 出口与 UDP 路径 | | |
 | Claude 验证依赖的 DNS / 代理路径 | | |
@@ -60,6 +62,7 @@
 |---|---|---|---|---|---|---|
 | claude.ai | | | | | | |
 | api.anthropic.com | | | | | | |
+| platform.claude.com | | | | | | |
 | bridge.claudeusercontent.com | | | | | | |
 
 - 地区差异、轮换 IP、不可用诊断接口的解释：
@@ -70,6 +73,7 @@
 - 使用中被动采样时间、进程与连接链：
 - WebRTC / 语音是否单独实测：
 - 手机结果是否单独取得：
+- Android Clash Meta 的附加 HTTP 系统代理、DNS 劫持、增强模式覆写，重连后选中的末级节点及手机浏览器结果：
 - 手机 VPN：始终开启 / 屏蔽未使用 VPN 的所有连接（分别记录支持情况、开关证据）：
 - 手机后台策略：Claude / Google Play 商店禁止后台运行；Clash Meta 后台无限制与自启动（分别核对）：
 - 结束时订阅、节点、IPv4 连通性：

@@ -35,7 +35,7 @@
 | [Mihomo 全局配置](https://wiki.metacubex.one/config/general/) | 内核 IPv6 开关的范围；不把它等同于操作系统全局禁用 |
 | [Mihomo DNS 解析流程](https://wiki.metacubex.one/en/config/dns/diagram/) | 区分本地解析、DIRECT 解析及发送域名到远端代理 |
 | [Mihomo API](https://wiki.metacubex.one/api/) | 运行态、连接链和 `/dns/query` 的查询 |
-| [Clash Meta TunService](https://github.com/MetaCubeX/ClashMetaForAndroid/blob/main/service/src/main/java/com/github/kr328/clash/service/TunService.kt) | Android 的 IPv6 接口、路由、DNS 与应用绕过开关实现；main 分支会变化，执行时核对版本 |
+| [Clash Meta TunService](https://github.com/MetaCubeX/ClashMetaForAndroid/blob/main/service/src/main/java/com/github/kr328/clash/service/TunService.kt) | Android 的 IPv6 接口、路由、DNS 与应用绕过开关，以及“系统代理”如何通过 `setHttpProxy` 为 VpnService 附加 HTTP 代理 |
 | [Android VpnService.Builder](https://developer.android.com/reference/android/net/VpnService.Builder) | 未添加地址族的默认阻断行为及 allowFamily / allowBypass 的区别 |
 | [Android VPN 指南](https://developer.android.com/develop/connectivity/vpn) | Always-on 与 Block connections without VPN |
 | [Cloudflare JA3 / JA4](https://developers.cloudflare.com/bots/additional-configurations/ja3-ja4-fingerprint/) | TLS 客户端特征的技术背景；不用于猜测 Claude 内部评分 |
@@ -52,6 +52,7 @@
 | [IPinfo.CV Claude 检测](https://ipinfo.cv/claude-ai-check) | 已核对公开说明；本次仅加入方法，未执行完整本机浏览器测试 |
 | [IPinfo.CV DNS](https://ipinfo.cv/dns-leak-check) / [WebRTC](https://ipinfo.cv/webrtc-check) | 已核对独立专项检测入口 |
 | [Net.Coffee](https://ip.net.coffee/) | 多目标出口检查；Cloudflare 中国国内直连案例有用户截图与当时内核连接证据 |
+| [CleanIP Claude 检测](https://cleanip.io/claude) | 按目标比对来源 IP、浏览器 IPv4 / IPv6、商业 VPN 和评分覆盖项。11 月 25 至 26 日的结果见 [实测记录](ipv4-egress-case.md) |
 | [Net.Coffee DNS](https://ip.net.coffee/dns/) / [WebRTC](https://ip.net.coffee/webrtc/) | 已核对页面入口；本次不据此宣称专项测试已通过 |
 | [Cloudflare Challenge 排查文档](https://developers.cloudflare.com/cloudflare-challenges/troubleshooting/challenge-solve-issues/) | 验证依赖包含 challenges.cloudflare.com 与 dnstest.dev 的子域名；与 cloudflare-cn.com 分开核查 |
 

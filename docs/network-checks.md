@@ -1,6 +1,6 @@
 # 多站点检测：出口、分流、DNS 与 WebRTC
 
-检测入口核对日期：**2026-11-13**。本页供用户和 Agent 执行登录前验收，配合 [macOS 操作手册](macos-runbook.md) 第 5 阶段使用。手机在自己的浏览器、Wi-Fi / 移动网络中分别执行，不能继承电脑结果。
+检测入口初次核对于 **2026-11-13**，CleanIP、目标出口和 DNS 对照于 **2026-11-26** 补充。本页配合 [macOS 操作手册](macos-runbook.md) 第 5 阶段使用。手机在自己实际使用的浏览器和网络中独立验收。
 
 全局顺序为电脑先验收、手机后验收，之后才在手机下载官方 App 并登录 / 订阅，最后登录电脑。新装用户无需安装 Claude 就能执行这些网络测试；初始浏览器旧会话清理按 macOS 手册第 0 节完成。
 
@@ -63,6 +63,12 @@ IPinfo.CV 已核对页面说明和独立 DNS / WebRTC 入口；**本次文档更
 
 Claude 综合检测页的 DNS 通过随机子域名与结果接口取得解析器，再显示其中一个结果；需要完整清单时用独立 DNS 页面。不得将单个卡片当成所有解析器都已展示。原生 / 跟随版的两张截图及配置对比见 [经验补充](maintenance-and-findings.md)。该网页的脚本会访问 Claude 域名，其跨站 Cookie 行为也在该文单列，避免把“无账号检测”误解成“不访问 Claude”。
 
+### CleanIP 的三个主站与浏览器出口
+
+完成第 0 节的会话退出检查后，用独立的空白浏览器资料或没有既有登录状态的无痕会话打开检测页。在“Claude 看到的出口 IP”逐行读取 `claude.ai`、`api.anthropic.com`、`platform.claude.com` 回显的地址，与“本地网络环境”的浏览器 IPv4、IPv6 分开记录。Net.Coffee 的三张卡包含国内和 Cloudflare 探针，只有其中一张访问 `claude.ai`。[CleanIP](https://cleanip.io/claude) · [Net.Coffee](https://ip.net.coffee/claude/)
+
+只有耗时、“可连接”或页面代填的地址时，把该目标记为“未取得出口”。换节点后新建测试连接，核对末级节点和目标回显，避免把旧连接的结果算给新节点。查信誉时记录站点、实际出口、商业 VPN 标签、滥用记录和评分栏目。CleanIP 的 Claude 环境分还受浏览器项目影响。[四个候选的对照记录](ipv4-egress-case.md#按实际出口选节点)
+
 ## 3. DNS：必须看到解析器明细
 
 主交叉验证使用 [BrowserLeaks DNS](https://browserleaks.com/dns) 与 [DNSLeakTest](https://www.dnsleaktest.com/) 的 Extended test；补充入口为 [Net.Coffee DNS](https://ip.net.coffee/dns/)（可选深度测试）和 [IPinfo.CV DNS](https://ipinfo.cv/dns-leak-check)。
@@ -75,6 +81,8 @@ Claude 综合检测页的 DNS 通过随机子域名与结果接口取得解析�
 - 只有综合评分、基础风险提示或没有解析器明细：DNS 检查尚未完成。
 
 最终仍需按 [DNS 技术说明](dns-and-ipv6.md) 和操作手册核查 DNS 上游实际代理链、Claude 目标解析及服务端 CDN 入口。
+
+DNSLeakTest Extended 使用随机的 `*.test.dnsleaktest.com`。让检测域名按日常策略解析，同时核对三个实际目标的 A 查询、上游和末级节点。Cloudflare Turnstile 使用的 `dnstest.dev` 是另一个域名。[有无该分流规则的六轮对照](ipv4-egress-case.md#dnsleaktest-与目标域名)
 
 ## 4. WebRTC：核对有效地址和 UDP 路径
 

@@ -1,5 +1,6 @@
 # 仅供 Agent 合并的配置片段，不是完整订阅，不能独立导入。
 # 用真实存在的手动选择组替换 REPLACE_WITH_SELECTOR。
+# 本片段沿用已验收的 fake-ip。真实 IPv4 方案的适用条件见 docs/ipv4-egress-case.md。
 # 不含 proxies / proxy-providers；不要向本仓库加入节点凭据。
 # 合并时保留原 rules，并将下面的明确域名规则放在会抢先匹配的规则之前。
 mode: rule
@@ -38,5 +39,6 @@ tun:
 rules:
   - DOMAIN-SUFFIX,claude.ai,REPLACE_WITH_SELECTOR
   - DOMAIN-SUFFIX,anthropic.com,REPLACE_WITH_SELECTOR
+  - DOMAIN-SUFFIX,claude.com,REPLACE_WITH_SELECTOR
   - DOMAIN-SUFFIX,claudeusercontent.com,REPLACE_WITH_SELECTOR
   # 必须继续接上原订阅规则；不要把这一节当成完整规则列表覆盖。

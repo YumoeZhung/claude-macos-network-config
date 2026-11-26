@@ -83,7 +83,7 @@ dns:
 
 引导解析仅用于建立代理所必需的节点域名解析。引导 DNS 根据当前网络选择可达服务器，不要让它依赖自己尚未建立的代理。对常规目标域名，不要追加系统 DNS 或加入未验证的直连 fallback。
 
-直连应用需要直连解析时，使用 `direct-nameserver` 与精确 `nameserver-policy`。检查 Claude 域名不在这些例外中。保留 fake-ip，不在同一轮同时切换 redir-host、TUN 栈和 DNS 上游。
+直连应用需要直连解析时，使用 `direct-nameserver` 与精确 `nameserver-policy`。检查 Claude 域名不在这些例外中。已有 fake-ip 配置通过目标端验收时沿用该模式。若系统 IPv6 已关而目标仍回显 IPv6，固定节点，在独立副本中比较“只传域名”和“先取真实 A 再连接”。本次 SSR 节点使用 `normal` 并保留目的 IPv4 后统一了出口。[配置与三组对照](ipv4-egress-case.md#固定节点比较两种转发方式)
 
 Clash Verge 的 DNS 覆写、订阅 Merge/Script 可能改变结果。检查最终生成配置中的 `nameserver`、`nameserver-policy`、`proxy-server-nameserver`、`direct-nameserver`、`fallback` 和 `enhanced-mode`。手机的“追加系统 DNS”不是电脑 DNS 覆写的同义词。
 
@@ -158,6 +158,8 @@ curl --noproxy '*' -6 --connect-timeout 5 --max-time 10 --resolve 'dns.google:44
 3. 做下述 DNS 交叉验证；可用 [Net.Coffee DNS](https://ip.net.coffee/dns/) 与 [IPinfo.CV DNS](https://ipinfo.cv/dns-leak-check) 补充。
 4. 用 [Net.Coffee WebRTC](https://ip.net.coffee/webrtc/) 或 [IPinfo.CV WebRTC](https://ipinfo.cv/webrtc-check) 核对有效公网候选地址和 UDP 路径。无候选或超时记未验证，不视为代理通过。
 
+CleanIP 可在同一页比对三个 Claude 主站的出口与浏览器 IPv4、IPv6。记录每个主站实际回显的地址，然后与第 5.4 节的新连接、规则和末级节点核对。[CleanIP 的 Claude 检测](https://cleanip.io/claude)
+
 综合检测页低风险不能结束验收。保持原节点与模式，不为消除红色提示开启全局代理或删除业务直连规则。
 
 使用用户实际浏览器访问 [BrowserLeaks DNS](https://browserleaks.com/dns) 与 [DNSLeakTest](https://www.dnsleaktest.com/)（Extended test）。记录出口、解析器归属和时间。
@@ -182,16 +184,19 @@ ps -ax -o args= | grep '[v]erge-mihomo'
 # 先替换下面两个占位值；后面的命令在同一个终端窗口执行。
 CDN_SOCK='替换为当前 -ext-ctl-unix 后的完整路径'
 CDN_PROXY='http://127.0.0.1:替换为当前HTTP或mixed端口'
+CDN_HOSTS=(claude.ai api.anthropic.com platform.claude.com bridge.claudeusercontent.com)
 ```
 
 本地 API 示例适用于已有 Unix socket 可直接读取的情况。若权限不足或返回 401 / 403，先按当前客户端的认证方式处理；不要关闭认证、开放公网控制器或把密钥贴到报告里。未取得 API 结果时将对应项记为未验证。
+
+列表前三项是本次与 CleanIP 对照的三个主站，最后一项是早期手册验收过的 bridge 域名。分别保留每一项的结果。
 
 #### 记录系统映射、内核真实答案与 DoH 对照
 
 先查询 macOS 的系统解析结果：
 
 ```bash
-for CDN_HOST in claude.ai api.anthropic.com bridge.claudeusercontent.com; do
+for CDN_HOST in "${CDN_HOSTS[@]}"; do
   dscacheutil -q host -a name "$CDN_HOST"
 done
 ```
@@ -201,7 +206,7 @@ fake-ip 模式下通常能看到 `198.18.x.x`，它是应用使用的本地映�
 查询当前 Mihomo 内核的真实 A 答案：
 
 ```bash
-for CDN_HOST in claude.ai api.anthropic.com bridge.claudeusercontent.com; do
+for CDN_HOST in "${CDN_HOSTS[@]}"; do
   printf '\n内核 DNS：%s\n' "$CDN_HOST"
   curl -q --noproxy '*' --unix-socket "$CDN_SOCK" \
     --fail --silent --show-error --max-time 10 \
@@ -212,7 +217,7 @@ done
 再经当前 Clash 的本地 HTTP / mixed 代理请求 Cloudflare DoH，查询相同域名：
 
 ```bash
-for CDN_HOST in claude.ai api.anthropic.com bridge.claudeusercontent.com; do
+for CDN_HOST in "${CDN_HOSTS[@]}"; do
   printf '\n代理 DoH 对照：%s\n' "$CDN_HOST"
   curl -q --proxy "$CDN_PROXY" --noproxy '' \
     --fail --silent --show-error --connect-timeout 5 --max-time 10 \
@@ -225,15 +230,17 @@ done
 
 保存每个域名的 `Status`、`Answer` 中的 A 记录、CNAME 和 TTL（若有）。HTTP 成功但 DNS 报错或无 A 答案，不能写成已取得真实地址。同一域名的两种查询结果可受缓存、轮换与调度影响，不要求逐字一致；三个不同域名也不要求解析为同一个 IP。DNS listener 是否返回 AAAA 空答案另按第 4 节与第 5.2 节核对，不能从 A 查询推断 IPv6 已关闭。
 
-#### 请求三个目标自己的出口与 CDN 信息
+#### 请求目标站自己的出口与 CDN 信息
 
 ```bash
-curl -q --noproxy '*' -4 -i --connect-timeout 5 --max-time 10 https://claude.ai/cdn-cgi/trace
-curl -q --noproxy '*' -4 -i --connect-timeout 5 --max-time 10 https://api.anthropic.com/cdn-cgi/trace
-curl -q --noproxy '*' -4 -i --connect-timeout 5 --max-time 10 https://bridge.claudeusercontent.com/cdn-cgi/trace
+for CDN_HOST in "${CDN_HOSTS[@]}"; do
+  printf '\n目标域名 %s\n' "$CDN_HOST"
+  curl -q --noproxy '*' -4 -i --connect-timeout 5 --max-time 10 \
+    "https://${CDN_HOST}/cdn-cgi/trace"
+done
 ```
 
-这些请求不携带账号 Cookie / API Key，不跟随跳转；`-q` 忽略个人 `.curlrc`，`-4` 将本次样本限定为 IPv4。`--noproxy '*'` 避免显式 HTTP 代理环境变量影响结果，**不会关闭 TUN，也不会自动保证流量已被 TUN 接管**，必须核对实际连接。
+这些请求只访问公开诊断路径，`-q` 忽略个人 `.curlrc`，命令不带 Cookie 或 API Key，也不跟随跳转。`-4` 约束 curl 本机建立连接时的地址族。代理远端最终使用的地址族要读目标返回的 `ip`。`--noproxy '*'` 跳过显式 HTTP 代理，TUN 是否接管需在连接记录中核对。
 
 记录 HTTP 状态、`ip`（目标看到的出口）、`loc`（该出口的地区标签）、`colo`（处理请求的边缘机房）。`-i` 同时显示响应头，可记录 `CF-Ray` 后缀作为补充线索；不把内部回源链路的机房字段与客户端入口混为一谈。403 / 挑战页即使带有 `CF-Ray`，也只能说明观察到机房线索，不能证明服务可用；缺字段、超时或诊断路径失效均记未验证。
 
@@ -241,7 +248,7 @@ curl -q --noproxy '*' -4 -i --connect-timeout 5 --max-time 10 https://bridge.cla
 
 先打开 Clash 的 **Connections / 连接** 页面，再执行上面的查询。分别记录：
 
-- 三个 Claude 域名：进程、入站类型、命中规则、代理组和最终节点；预期代理请求不能命中 `DIRECT`。
+- 各目标域名的进程、入站类型、命中规则、代理组及最终节点。在真实 IPv4 模式中，目的字段可能是数值 IP，域名可见于嗅探字段 `sniffHost`。核对同一条连接。
 - `1.1.1.1:443`：区分人工 `curl` 的 DoH 对照请求与内核自己的 DNS 上游连接，核对后者是否经过预定选择组与末级节点。内核 DNS 连接不一定有普通应用进程名。
 
 原会话还通过已有本地 API 采样 `/connections`。需要终端方式时，可在请求进行期间另开窗口读取；该窗口也需先设置自己的 `CDN_SOCK`：

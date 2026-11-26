@@ -2,7 +2,7 @@
 
 现场手机为小米 17、Clash Meta、联通移动数据，也使用 Wi-Fi。手机采用 DNS 跟随选择组的本地配置；它与 Mac 的具体直连策略、客户端覆写并不自动同步。
 
-手机曾检测到本地联通 DNS，调整后用户反馈：日本节点的 BrowserLeaks DNS 只显示日本，DNSLeakTest 显示日本与美国公共解析器；切美国节点后测试也跟随变化。这是用户提供的浏览器测试结果，未对手机完成与电脑相同的三域名 CDN 诊断。
+早期 DNS 跟随版曾检测到本地联通 DNS。调整后用户反馈，日本节点的 BrowserLeaks DNS 只显示日本，DNSLeakTest 显示日本与美国公共解析器，切美国节点后测试也跟随变化。11 月 26 日，用户另用手机 Chrome 验收了真实 IPv4 配置，三个 Claude 主站出口一致，浏览器未探测到 IPv6，DNSLeakTest Extended 显示东京 Cloudflare。[本次手机实测](ipv4-egress-case.md#手机复测)
 
 ## 设置顺序
 
@@ -22,11 +22,13 @@
 | 位置 / 设置 | 目标值 |
 |---|---|
 | 网络：自动路由系统流量 | 开 |
+| 网络 → 系统代理（为 VpnService 附加 HTTP 代理） | 使用真实 A 记录和 IPv4 专用子规则时关闭。此开关位于 Clash Meta 的客户端设置中 |
 | 网络：DNS 劫持 | 开 |
 | 网络：允许应用绕过 | 关 |
 | 网络：访问控制模式 | 允许所有应用；检查没有排除 Claude |
 | 网络：允许 IPv6 | 关（按核对过的上游实现，并做版本实测） |
 | 覆写 / 常规：IPv6 | 已禁用 |
+| 覆写 → DNS → 增强模式 | 选“不修改”，使用所导入文件的模式。本次 IPv4 配置使用 `normal` |
 | 覆写 / DNS：IPv6 | 已禁用，而不是“不修改” |
 | 覆写 / DNS：追加系统 DNS | 已禁用 |
 | 系统：私人 DNS | 本方案采用关闭，由 Clash 统一解析 |
@@ -36,7 +38,7 @@
 
 “绕过私有网络”针对局域网，不是允许所有公网流量绕过。需要打印机、NAS、投屏时保留并验收；不需要时可关闭以减少例外。VPN 已接管的流量仍可被 Clash 规则设为 DIRECT。
 
-保持已有 Stack Mode、系统代理及嗅探选项；不要一次把所有“不修改”改成开或关。配置合并后的含义比开关数量重要。
+**普通网站正常、Claude 主站却只有耗时时**，先看上述附加 HTTP 系统代理。开启时，浏览器可直接把域名交给代理，要求已有 IPv4 的子规则会拒绝这种请求。关闭它，保留 Android 的“始终开启的 VPN”和“屏蔽未使用 VPN 的所有连接”，重连后确认手动组实际选中的节点。DNS 劫持负责让客户端经配置的解析器取得 A 记录。复测时保持原 Stack Mode。
 
 ## 小米系统设置
 
@@ -72,6 +74,7 @@ Agent 不得因为用户表达这一目标，就在 Claude 使用期间替用户
 ## 手机验收
 
 - 在手机实际浏览器按 [多站点检测流程](network-checks.md) 使用 IPinfo.CV 与 Net.Coffee；记录网站分流中的国内 IPv4 出口，并区分预期直连与旁路。独立执行 DNS 和 WebRTC 测试，不只看综合低风险提示。
+- 在新建的无账号浏览会话中查看 CleanIP 三个主站各自回显的 IP，与同页浏览器 IPv4 比对。另记浏览器 IPv6 的探测结果，再运行 DNSLeakTest Extended 并记录解析器归属。[CleanIP](https://cleanip.io/claude) · [DNSLeakTest](https://www.dnsleaktest.com/)
 - IPv4 正常，出口符合预期；[test-ipv6.com](https://test-ipv6.com/) 等显示公网 IPv6 不可用。
 - [BrowserLeaks DNS](https://browserleaks.com/dns) 与 [DNSLeakTest](https://www.dnsleaktest.com/) 检查没有未经解释的本地运营商解析器。
 - 目标域名 / CDN 验收按 macOS 手册中的同一证据标准，不能用手机 DNS 国旗代替。

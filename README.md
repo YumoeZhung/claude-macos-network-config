@@ -2,7 +2,7 @@
 
 给普通用户和代为配置的 Agent：**先验收电脑环境，再验收手机环境；手机下载安装、登录并完成订阅后，最后登录电脑。** 主线是 **macOS + Clash Verge Rev + Mihomo + Android Clash Meta + 官方 Claude App / Desktop / Claude Code**。
 
-流程与会话经验最后整理：**2026-11-17**。下方实测日期单独保留，整理日期不代表当天重新完成全部网络测试。
+最近一次整理于 **2026-11-26**。各次实测的日期及设备见下文。
 
 ## 我们如何理解 Claude 的账号风控
 
@@ -24,6 +24,8 @@
 
 这是一次已走通的配置和短期使用记录，观察截止日期如上；后续使用记录应另行更新，不能写成长达半年的本仓库实测。详见 [现场记录](docs/field-notes.md)。
 
+**2026 年 11 月 25 至 26 日的出口复测。** 本机关闭 IPv6 后，部分日本节点仍用 IPv6 访问 Claude 站点。Mac 改用独立的真实 IPv4 配置后，三个主站与浏览器回显同一 IPv4。Android 首次导入后主站探测失败，用户关闭 Clash Meta 的附加 HTTP 系统代理，再用手机 Chrome 确认三站出口一致、浏览器未探测到 IPv6、DNSLeakTest Extended 显示东京 Cloudflare。[选点过程、配置对照与手机实测](docs/ipv4-egress-case.md)
+
 ## 必须按这个顺序做
 
 | 阶段 | 操作 | 进入下一阶段的条件 |
@@ -32,7 +34,7 @@
 | 1. 电脑留回滚 | 记录当前订阅、节点、网络服务；私下备份 | 可恢复原网络设置，备份不进 Git |
 | 2. 电脑建独立配置 | 从用户自有订阅复制本地配置，保留必要业务直连 | 原订阅未覆盖、节点凭据未外传 |
 | 3. 电脑配 DNS / IPv6 | DNS 绑定选择组；引导解析独立；关闭 IPv6 | 通过内核校验，加载后运行态符合预期 |
-| 4. 电脑无账号验收 | WildAI、IPinfo.CV、Net.Coffee 初筛与专项测试；另验目标解析、出口和 CDN 入口 | 电脑检查完成，尚不安装或登录新的 Claude 客户端 |
+| 4. 电脑无账号验收 | 用 CleanIP、Net.Coffee 对照各站点出口，用 DNSLeakTest Extended 核对解析器，再查目标 DNS、CDN 和实际代理链 | 电脑检查完成，尚不安装或登录新的 Claude 客户端 |
 | 5. 手机环境 | 配 Clash Meta、DNS / IPv6、VPN 双开关和代理保活；在实际使用的网络独立验收 | 手机有独立证据，不能照搬电脑结果；尚不下载安装新的 Claude App |
 | 6. 手机安装与登录 | 从 Google Play 下载官方 Claude，设置权限与后台限制，再由用户登录 | 使用预定账号，网络仍为已验收配置 |
 | 7. 手机充值 | 核对 Play 商店国家、付款资料、金额和续费条款，由用户完成授权付款 | 用户确认同一 Claude 账号的 Pro 已生效；已订阅者不重复付款 |
@@ -66,8 +68,11 @@ Cookie 清理放在电脑网络配置之前，目的是**避免后续登录沿�
 |---|---|
 | [WildAI 网络检测](https://bewild.ai/network-detection?source=claude-subscribe) | 保留为出口初筛；此前的低风险结果没有覆盖后来发现的联通 DNS 和网站国内直连出口 |
 | [IPinfo.CV：Claude AI IP 检测](https://ipinfo.cv/claude-ai-check) | 补充出口地区、网络属性与环境提示；DNS / WebRTC 告警继续看独立测试明细 |
+| [CleanIP 的 Claude 检测](https://cleanip.io/claude) | 在“Claude 看到的出口 IP”逐行比对 `claude.ai`、`api.anthropic.com`、`platform.claude.com` 和浏览器 IPv4，再看浏览器 IPv6、商业 VPN 标签及未计分项 |
 | [Net.Coffee：IP 查询与网站分流](https://ip.net.coffee/) | 比较访问不同目标的实际出口，排查浏览器是否还会向某些目标暴露国内 IPv4 |
-| [Net.Coffee DNS](https://ip.net.coffee/dns/) / [IPinfo.CV DNS](https://ipinfo.cv/dns-leak-check) | 查看解析器地址和运营商，与 [BrowserLeaks DNS](https://browserleaks.com/dns) / [DNSLeakTest](https://www.dnsleaktest.com/) 交叉验证 |
+| [Net.Coffee 的 Claude 检测](https://ip.net.coffee/claude/) | 核对国内 IPv4、Cloudflare、Claude 三张出口卡的实际 IP 和地区，按该次出口查信任分与滥用记录 |
+| [DNSLeakTest Extended](https://www.dnsleaktest.com/) | 选择 Extended test，记录所有递归解析器的运营商和城市，再与目标域名的 DNS 上游路径核对 |
+| [BrowserLeaks DNS](https://browserleaks.com/dns) / [Net.Coffee DNS](https://ip.net.coffee/dns/) / [IPinfo.CV DNS](https://ipinfo.cv/dns-leak-check) | 独立查询解析器地址及运营商，与 DNSLeakTest 结果交叉验证 |
 | [Net.Coffee WebRTC](https://ip.net.coffee/webrtc/) / [IPinfo.CV WebRTC](https://ipinfo.cv/webrtc-check) | 核对浏览器候选公网地址与预期代理出口，单独排查 UDP 路径 |
 
 **DNS 解析器、网站看到的 IPv4 出口、WebRTC 候选地址是不同检查项。** 综合评分不能替代这些明细。阿里云 EAS / DSW 等用户明确要求的直连应保留；发现国内出口时查具体域名与命中规则，不为了页面全绿把整个浏览器改为代理。
@@ -106,7 +111,8 @@ Cookie 清理放在电脑网络配置之前，目的是**避免后续登录沿�
 
 - [AGENTS.md](AGENTS.md)：Agent 的执行契约、禁止动作、停止条件。
 - [macOS 操作手册](docs/macos-runbook.md)：从退出进程到实际请求验收。
-- [多站点检测与结果判读](docs/network-checks.md)：WildAI、IPinfo.CV、Net.Coffee 的分工，DNS / 国内 IPv4 / WebRTC 的检查顺序。
+- [多站点检测与结果判读](docs/network-checks.md)：CleanIP、Net.Coffee、DNSLeakTest 等站点的字段与检查顺序。
+- [日本节点的 IPv4 出口与 Android 实测](docs/ipv4-egress-case.md)记录了节点筛选、SSR 转发对照、手机附加 HTTP 代理和 STUN 排查。
 - [DNS / IPv6 技术说明](docs/dns-and-ipv6.md)：为什么这样配、如何判断地区不一致。
 - [Android 补充](docs/android.md)：Clash Meta 三层 IPv6、VPN 断线阻断、后台保活。
 - [现场记录](docs/field-notes.md)：成功经历、踩坑、已经做过和没有做过的检查。
