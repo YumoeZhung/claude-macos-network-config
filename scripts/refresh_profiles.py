@@ -168,7 +168,7 @@ def validate(core, work, path):
         raise ProfileError(f"{path.name} 未通过本机 Mihomo 校验。请在私有目录检查内核版本和 GeoData。")
 
 
-def run(folder, core, geo):
+def run(folder, core, geo, *, require_both=False):
     folder = folder.resolve()
     core = core.resolve(strict=True)
     def snapshot():
@@ -179,6 +179,10 @@ def run(folder, core, geo):
     files = snapshot()
     if not {"native-before.yaml", "native-after.yaml"} <= files.keys():
         raise ProfileError("缺少更新前或更新后的原生 YAML。")
+    if require_both:
+        missing = [f"{v}.yaml" for v in VARIANTS if f"{v}.yaml" not in files]
+        if missing:
+            raise ProfileError("双版本更新缺少 " + "、".join(missing) + "。请补齐对应的旧派生文件。")
     before = parse_yaml(files["native-before.yaml"])
     after = parse_yaml(files["native-after.yaml"])
     state = check_upstream(before, after)
@@ -227,10 +231,11 @@ def main():
     parser.add_argument("folder", type=Path, help="私有输入目录")
     parser.add_argument("--core", type=Path, required=True, help="本机实际 Mihomo 可执行文件")
     parser.add_argument("--geo-dir", type=Path, required=True, help="已有 GeoData 的目录")
+    parser.add_argument("--require-both", action="store_true", help="两份派生模板必须齐全才生成候选")
     args = parser.parse_args()
     os.umask(0o077)
     try:
-        dest = run(args.folder, args.core, args.geo_dir.resolve())
+        dest = run(args.folder, args.core, args.geo_dir.resolve(), require_both=args.require_both)
     except ProfileError as exc:
         print(f"停止：{exc}", file=sys.stderr)
         return 1

@@ -9,6 +9,7 @@
 | 配 Mac 或 Android | [macOS 手册](docs/macos-runbook.md) · [Android 设置与独立验收](docs/android.md) |
 | 请本机 Agent 完成已授权的配置 | [Agent 起始指令](#让你的-agent-开始工作) |
 | 原生订阅已更新，维护 DNS 跟随版和 IPv4 出口版 | [在本地生成并校验两份候选](docs/subscription-update.md) |
+| 在 Game 日本备用和 Large 日本04 主用之间切换 | [三种设备的开关与验收](docs/subscription-update.md#切换主用和备用) · [给 Windows Codex 的复测指令](docs/windows-runbook.md#交给-windows-codex-复测) |
 
 最近一次整理于 **2026-12-02**。Windows 的实机对照、Mac 和 Android 的既有采样分别标明来源。
 

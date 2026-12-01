@@ -54,6 +54,21 @@ Android 文件以本次已验收的 Mac 副本为底稿，保留真实 A 记录�
 
 手机原有的 DNS 劫持、DNS 增强模式覆写及两个系统 VPN 保护开关均符合方案。重发的 Android 文件只增补了手机操作注释，实际改变转发方式的是客户端开关。[Android 操作手册](android.md#clash-meta)
 
+## 12 月 2 日的双版本对照
+
+用保存的同一组原生更新前后快照，同时生成 Windows 的 Game 日本备用版和 Large 日本04 主用版。两份候选均写入 Windows 实机验证过的 `tun.strict-route: true`，沿用该机的业务域名直连和 DNS 例外。按节点名对齐后，两份的完整节点数据均来自新版原生，有序规则和各自模板一致。同一输入重跑得到逐字节相同的两份 YAML。用 Mihomo 1.19.15（与该 Windows 的版本号相同）及 1.19.32 的 **macOS 构建**，两份均通过禁止联网的静态校验。另在临时副本模拟 Game 首选下线，更新器报错，本轮没有产出任何候选。
+
+随后在 Mac 上逐份启动独立的 1.19.15 实例，用新缓存和回环端口，关闭实例自身的 TUN，绑定物理出口。请求先向该实例的 DNS 监听端查询 A，再将返回的数值地址交给该实例的 SOCKS 入站。HTTPS 保留目标域名及 TLS 验证。另用显式 HTTP 代理只传域名，作为手机当初故障的对照。三个目标都是各自的公开 trace，连接记录核到了对应末级节点。DNSLeakTest 使用其 Extended 流程的六轮、每轮六个随机域名，记录该站返回的递归解析器。
+
+| Windows 候选在 Mac 隔离实例中的结果 | DNS 返回的 A → 三个目标 | 显式 HTTP 代理只传域名 | DNSLeakTest 返回的解析器 |
+|---|---|---|---|
+| Game 日本，DNS 跟随 | 取得 fake-ip 映射。三站均 HTTP 200，同一 IPv4，JP / NRT | 三站均 HTTP 200，仍是该节点的同一 IPv4 | Google，日本 27 个、美国 6 个 |
+| Large 日本04，IPv4 出口优化 | 取得真实 A。三站均 HTTP 200，同一 IPv4，JP / NRT，与 Game 的出口不同 | 三站均命中拒绝，未取得 HTTP 响应 | Cloudflare，东京 2 个 |
+
+两份文件的常规 DoH 都绑定手动组，检测站本轮所见的递归解析器却不同。fake-ip 路径允许代理远端按域名转发。单凭解析器名单无法还原每一次远端解析。两轮都未列出中国移动。Windows 多网卡下的严格路由、Android VPN 接管和实际浏览器结果仍由各设备验收。[切换主用和备用](subscription-update.md#切换主用和备用)
+
+同轮另外检查了 **Mac 正在使用的 Large 日本04 和实际 TUN**。三站均返回 HTTP 200、同一 IPv4、JP / NRT，Cloudflare 和 Google 两个公网 IPv6 字面地址均在建连阶段失败。对三个域名，本机 DNS 监听端的 AAAA 查询均成功返回空答案，系统查询只列 IPv4。控制器的 `/dns/query` 却均能查到上游 AAAA。判断应用实际取得的地址，要看应用所用的解析路径。[macOS 无账号验收](macos-runbook.md#5-不登录账号的网络验收)
+
 ## 两个容易误判的现象
 
 - **Google 日本首页跳到 `google.cn/m`。** 使用手机浏览器标识逐跳查看响应，`google.co.jp` 和 `www.google.co.jp` 先后返回 301，`www.google.com` 返回指向 `www.google.cn/m` 的 302，最后一跳返回 404。各跳均经选定代理。先核对每跳的 `Location` 和代理链，再判断是否命中直连。同节点访问日文搜索首页返回 200。[当时验证的日文首页](https://www.google.com.hk/webhp?hl=ja&gl=JP)

@@ -11,6 +11,8 @@
 
 ## 2. 导入后还要看的开关
 
+同时保留 Game 日本备用和 Large 日本04 主用时，两张卡片共用下表里的 TUN、严格路由和 Chrome 设置。各自的 DNS 增强模式随卡片加载。[主用和备用切换表](subscription-update.md#切换主用和备用)
+
 | 到哪里看 | 此方案的目标 | 怎么知道已生效 |
 |---|---|---|
 | 首页 → 代理模式；代理 → 手动组 | 规则模式，固定到选定节点 | 从组逐级看到实际节点；现有缓存可能覆盖文件的第一项 |
@@ -19,7 +21,7 @@
 | 设置 → 系统代理；Windows 设置 → 网络和 Internet → 代理 | 真实 IPv4 的 Chrome 验收用 TUN，关闭显式系统代理，核对手动代理与 PAC；切换前保留其他应用所需入口 | 设置页开关与 Windows 实际代理值分别查看。首页页签的选中颜色只能表明当前正在看哪个页签 |
 | 设置 → Clash 设置 → DNS 覆写；高级设置 → 当前配置 | 使用订阅自己的 DNS 时，关闭会替换它的 GUI DNS 覆写。常规加密 DNS 绑定实际手动组，节点引导 DNS 独立，授权的业务才有直连 DNS 策略 | 在合并结果核对 `dns.nameserver`、`proxy-server-nameserver`、`nameserver-policy`、`direct-nameserver`、`fallback` 及增强模式。DNS 跟随版用 `fake-ip`，本仓库真实 IPv4 版用 `normal` |
 | Chrome → 设置 → 隐私和安全 → 安全 → 使用安全 DNS | 本方案关闭，让常规查询经过系统和 Clash。检查实际使用的资料；关闭接管代理的扩展 | 在该资料及无扩展访客会话比较。若设置受管理，可查看 `chrome://policy` 的 DNS/代理策略 |
-| 设置 → Clash 设置 → IPv6 | IPv4 配置将此项关闭，核对生成配置的顶层 `ipv6: false` 和 `dns.ipv6: false` | 分别检查 AAAA、物理网卡和公网 IPv6 字面地址。DNS 泄露与 IPv6 可独立测试 |
+| 设置 → Clash 设置 → IPv6 | 若要明确让内核禁用 IPv6，关闭主开关，再查生成配置的顶层 `ipv6` 和独立的 `dns.ipv6`。Verge 主开关及启用的 DNS 覆写都可能影响合并结果 | 分别检查 DNS 监听端的 AAAA、物理网卡和公网 IPv6 字面地址。本机曾在主开关开启时测得 CleanIP 未检出 IPv6。由该次观察无法判断订阅与 GUI 的优先级 |
 | 订阅 → 全局覆写；连接 | 自选业务如已有全局进程直连，可保留对应的精确域名/DNS 规则 | 自然使用该应用时查看进程、命中规则和 DIRECT；Claude 及验证依赖应走选定组。不要把整个 Chrome 加入直连 |
 
 若启用严格路由影响企业 VPN、虚拟机或内网 DNS，先恢复这一项的原值，再按具体网卡、域名和业务定位。Windows 的严格路由会用防火墙规则限制多网卡 DNS；`any:53` 默认匹配 UDP 53。DNS 的 TCP 53 和浏览器内置 DoH 是另外的路径。网卡名由各系统生成，Mac 的 `utun…` 不能用作 Windows 的模板。[Mihomo TUN](https://wiki.metacubex.one/config/inbound/tun/#strict-route) · [Clash Verge Windows 排障](https://www.clashverge.dev/faq/windows.html)
@@ -86,3 +88,17 @@ Get-NetFirewallRule -PolicyStore ActiveStore -Name $ruleName | Format-Table Name
 ## 6. 回滚与登录顺序
 
 切回记录的旧本地或远程配置和末级节点，再恢复 TUN、严格路由、系统代理/PAC、端口、Chrome 及改过的系统设置；复查 IPv4 与需保留的业务。把无法取得的证据写成“未验证”。首次准备按[手机手册](android.md)独立验收手机，再由用户安装、登录、核对订阅；最后回电脑复核网络并登录。已有手机和账号可以沿用。维护这台 Windows 电脑时只做本设备的网络验收。
+
+## 交给 Windows Codex 复测
+
+先将两份 Windows YAML 私下放到该电脑的同一文件夹，把路径告诉 Codex。下面的指令适用于已经配置好的 Windows 电脑，也可由本人照着执行。
+
+```text
+请读本仓库的 AGENTS.md、docs/windows-runbook.md 和 docs/subscription-update.md。我授权你在这台 Windows 上复测我提供的两个本地 YAML。
+
+1. 确认本机没有正在使用的 Claude 会话或依赖本次切换的向日葵远控。记下当前订阅、节点和回滚步骤。用已安装的 Windows Mihomo -t 分别校验两个文件，再导入为两张新卡片。保留原订阅、Typeless 和向日葵的全局直连及 DNS 规则。
+2. 逐项读取实际设置。目标是规则模式，TUN、自动路由和严格路由开启，Chrome 安全 DNS、显式系统代理/PAC 和会替换订阅 DNS 的覆写关闭。若有差异，记录具体项。保持 Windows 系统 IPv6 原设置。
+3. 先选 dns-follow.yaml 和 Game 日本，再选 ipv4.yaml 和 Large 日本04。每次核对当前配置的增强模式（分别为 fake-ip 和 normal）、有效严格路由和实际末级节点。保持其他条件相同。若 Game 走兜底组，查看它的完整选择链。
+4. 每版都用新连接，按本手册第 4 节复测三个目标各自的 HTTPS trace 和两个 IPv6 字面地址。用无账号 Chrome 查看 CleanIP 三站及浏览器 IPv6，运行 DNSLeakTest Extended，记录全部运营商和城市。浏览器需要我手动操作的部分告诉我点哪里，尚未取得的项目标“待测”。不要为了复现故障而关闭严格路由，也无需登录 Claude。
+5. 每版一行反馈内核版本和校验结果、增强模式、严格路由、末级节点、三个 HTTP 状态与是否同一 IPv4、loc/colo、浏览器 IPv6、两个 IPv6 探针和 DNS 运营商/地区（是否含本地运营商）。再写明最终启用的卡片。若 Large 通过就留在主用。若有故障，恢复测试前可用的卡片和节点。只反馈这些结果，订阅凭据及完整日志留在本机。
+```

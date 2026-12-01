@@ -30,6 +30,8 @@ python3 scripts/inspect_macos.py
 
 已经拿到本机专用 YAML 时，可从[人工快速清单](manual-setup.md#mac-快速清单)完成备份、导入与 GUI 核对，再回到本手册做终端验收。
 
+已有两张 Mac 本地配置卡片时，保持 TUN 接管 Chrome，使用订阅自带的 DNS。切换时查卡片、末级节点和生效的增强模式。[Game 日本和 Large 日本04 切换表](subscription-update.md#切换主用和备用)
+
 记录当前网络（公司 Wi-Fi / 家庭 Wi-Fi / 热点）、Clash 版本、Mihomo 版本、配置名称、选择组和最终节点。不要为了记录而重新选择节点。
 
 Clash Verge Rev 常见配置目录：

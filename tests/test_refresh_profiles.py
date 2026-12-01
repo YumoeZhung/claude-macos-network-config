@@ -92,15 +92,17 @@ class RefreshTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp, patch.object(tool, "core_version", return_value="1.19.0"):
             folder = Path(temp)
             self.write_inputs(folder)
+            choices = {"dns-follow": {"select": "two"}, "ipv4": {"select": "one"}}
+            (folder / "selections.json").write_text(json.dumps(choices), encoding="utf-8")
             inputs = {p.name: p.read_bytes() for p in folder.iterdir()}
             with patch.object(tool, "validate", side_effect=[None, tool.ProfileError("test")]):
                 with self.assertRaises(tool.ProfileError):
-                    tool.run(folder, Path(sys.executable), folder)
+                    tool.run(folder, Path(sys.executable), folder, require_both=True)
             self.assertEqual({p.name: p.read_bytes() for p in folder.iterdir()}, inputs)
             with patch.object(tool, "validate") as validate:
-                output = tool.run(folder, Path(sys.executable), folder)
+                output = tool.run(folder, Path(sys.executable), folder, require_both=True)
                 self.assertEqual(validate.call_count, 2)
-                again = tool.run(folder, Path(sys.executable), folder)
+                again = tool.run(folder, Path(sys.executable), folder, require_both=True)
             self.assertNotEqual(output, again)
             self.assertEqual((output / "native-before.yaml").read_bytes(), inputs["native-after.yaml"])
             for name in ("dns-follow.yaml", "ipv4.yaml", "report.json"):
@@ -108,6 +110,26 @@ class RefreshTests(unittest.TestCase):
             report = json.loads((output / "report.json").read_text())
             self.assertEqual(report["nodes_changed"], 1)
             self.assertNotIn("rotated-test", json.dumps(report))
+            self.assertEqual(json.loads((output / "selections.json").read_text()), choices)
+            for variant, selection in choices.items():
+                self.assertEqual(report["profiles"][variant]["selections"], selection)
+                candidate = yaml.safe_load((output / f"{variant}.yaml").read_bytes())
+                self.assertEqual(candidate["proxy-groups"][0]["proxies"][0], selection["select"])
+
+    def test_missing_variant_stops_pair_but_single_profile_update_still_works(self):
+        for variant in tool.VARIANTS:
+            with self.subTest(variant=variant), tempfile.TemporaryDirectory() as temp:
+                folder = Path(temp)
+                self.write_inputs(folder)
+                (folder / f"{variant}.yaml").unlink()
+                inputs = {p.name: p.read_bytes() for p in folder.iterdir()}
+                with self.assertRaisesRegex(tool.ProfileError, variant):
+                    tool.run(folder, Path(sys.executable), folder, require_both=True)
+                self.assertEqual({p.name: p.read_bytes() for p in folder.iterdir()}, inputs)
+                with patch.object(tool, "core_version", return_value="1.19.0"), patch.object(tool, "validate"):
+                    output = tool.run(folder, Path(sys.executable), folder)
+                report = json.loads((output / "report.json").read_text())
+                self.assertEqual(set(report["profiles"]), set(tool.VARIANTS) - {variant})
 
     def test_input_edit_during_validation_cannot_publish(self):
         with tempfile.TemporaryDirectory() as temp, patch.object(tool, "core_version", return_value="1.19.0"):
