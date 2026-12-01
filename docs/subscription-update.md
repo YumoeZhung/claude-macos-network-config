@@ -13,8 +13,9 @@
 | `ipv4.yaml` | 当前已验收的真实 IPv4 本地订阅原件（normal、sniffer 和子规则） |
 | `native-after.yaml` | 在 Clash 点原生卡片的更新，成功后复制那张卡片的新文件到这里 |
 | `selections.json`（可选） | GUI 保存的实际选点可能优先于 YAML 首项。两者不同时按下面示例记录 |
+| 上轮的 `report.json`（已有则保留） | 核对旧原生的 SHA256 和设备归属，继承各版本的固定节点名单。首次建基线时可省略 |
 
-正在使用的客户端和远程任务应先结束，再在对应设备更新或切换。已有成对候选时，验收后把同一输出目录的 `native-before.yaml`、`dns-follow.yaml`、`ipv4.yaml` 和已有的 `selections.json` 一起留下。下次只需补上新原生订阅卡片的 `native-after.yaml`。已经更新而基线遗失时，先找私有备份。缺少可信基线时，重新建副本，逐项恢复并复核已有规则、组及选点，再留好基线。[首次生成](manual-setup.md)
+正在使用的客户端和远程任务应先结束，再在对应设备更新或切换。验收后保留整个输出目录，包括 `report.json`。下次补上新原生订阅卡片的 `native-after.yaml`。已经更新而基线遗失时，先找私有备份。缺少可信基线时，重新建副本，逐项恢复并复核已有规则、组及选点，再留好基线。[首次生成](manual-setup.md)
 
 本地 JSON 可以记录两份文件各自的首选。下面是占位示例，填写时从本机手动组复制**完整名称**，包括空格、表情及节点名的后缀。随私有候选已有选点文件时直接沿用。未列出的组保留其文件第一项。
 
@@ -35,57 +36,51 @@ Windows PowerShell：
 $Work = Read-Host '保存四个 YAML 的私有目录'
 $Core = Read-Host 'Mihomo 可执行文件的完整路径'
 $Geo = Read-Host '保存 Country.mmdb 等数据的目录'
-& .\.venv\Scripts\python.exe scripts/refresh_profiles.py $Work --core $Core --geo-dir $Geo --require-both
+& .\.venv\Scripts\python.exe scripts/refresh_profiles.py $Work --platform windows --core $Core --geo-dir $Geo --require-both
 if ($LASTEXITCODE -ne 0) { throw '本次没有生成候选，请查看上方原因。' }
 ```
 
 macOS 终端（将三个路径替换为实际位置）：
 
 ```sh
-.venv/bin/python scripts/refresh_profiles.py "$HOME/ClaudeNetwork" --core '/实际路径/verge-mihomo' --geo-dir '/实际路径/Clash 数据目录' --require-both
+.venv/bin/python scripts/refresh_profiles.py "$HOME/ClaudeNetwork" --platform mac --core '/实际路径/verge-mihomo' --geo-dir '/实际路径/Clash 数据目录' --require-both
 ```
 
 两份都要维护就保留 `--require-both`。缺少任何一份、首选节点下线或任一内核校验失败，整批停止，旧卡片仍可用。有意只维护一种的设备可以省略此参数，只放那一种模板。
+
+`--platform` 填**要导入配置的设备**。例如，在 Mac 上给手机生成时填 `android`。上轮报告已记录平台时，工具会沿用并核对。首次使用没有平台记录的旧基线时，显式填写才能启用该设备的检查。
 
 成功时打印一个新 `candidates-…` 目录。在 `report.json` 的 `profiles` 下确认有 `dns-follow` 和 `ipv4` 两项，看各自的 `selections`、规则数、文件 SHA256 以及本轮节点变动数。把两份 YAML 各自导入为**新的本地配置**，保留旧卡片。若后来改过派生规则或 GUI 选点，先同步回私有工作副本，再做下次更新。
 
 ## 一次生成三端配置
 
-如果三端使用同一份原生订阅，可以在一台电脑上运行下面任意一段命令。它依次调用更新器三次，共生成六份 YAML。每个平台都有自己的 `dns-follow.yaml`（本例首选 Game 日本）和 `ipv4.yaml`（本例首选 Large 日本04）。Windows 文件保留严格路由，Mac 文件保留 Mac 的业务规则，手机文件由 Android VPN 接管。
+三端使用同一份原生订阅时，在一台电脑上加 `--all-platforms`，一次生成六份 YAML。更新器只读取顶层的一个 `native-after.yaml`，Mac、Windows、Android 分别沿用自己的两份模板和选点。每个平台输出 `dns-follow.yaml`（本例首选 Game 日本）和 `ipv4.yaml`（本例首选 Large 日本04）。
 
-每轮准备一个私有目录，里面的 `mac`、`windows`、`android` 三个子目录各放该平台上轮的 `native-before.yaml`、两份派生 YAML 和已有的 `selections.json`。将本次更新的原生文件保存为这个私有目录顶层的 `native-after.yaml`。从项目根目录执行。
+在私有目录下放好 `mac`、`windows`、`android` 三个子目录。每个子目录使用对应设备上轮输出的 `native-before.yaml`、两份派生 YAML、已有的 `selections.json` 和 `report.json`。第一次建基线可使用旧版工具的文件和报告。将本轮最新的原生卡片另存为这三个目录旁边的 `native-after.yaml`。从项目根目录执行。
 
-**用 Mac 生成六份。** 将三个路径换成本机的实际位置。
+**在 Mac 上生成六份。** 将三个路径换成本机实际位置。
 
 ```sh
-(
-  set -eu
-  WORK='/实际路径/三端私有目录'
-  CORE='/实际路径/verge-mihomo'
-  GEO='/实际路径/Clash 数据目录'
-  for platform in mac windows android; do
-    folder="$WORK/$platform"
-    cp "$WORK/native-after.yaml" "$folder/native-after.yaml"
-    .venv/bin/python scripts/refresh_profiles.py "$folder" --core "$CORE" --geo-dir "$GEO" --require-both
-  done
-)
+.venv/bin/python scripts/refresh_profiles.py '/实际路径/三端私有目录' --all-platforms --core '/实际路径/verge-mihomo' --geo-dir '/实际路径/Clash 数据目录'
 ```
 
-**用 Windows 生成六份。** 在 PowerShell 中执行。
+**在 Windows 上生成六份。** 在 PowerShell 中执行。
 
 ```powershell
 $Work = Read-Host '三端私有目录的完整路径'
 $Core = Read-Host 'Mihomo 可执行文件的完整路径'
 $Geo = Read-Host '保存 GeoData 的目录'
-foreach ($platform in 'mac','windows','android') {
-    $folder = Join-Path $Work $platform
-    Copy-Item -LiteralPath "$Work/native-after.yaml" -Destination "$folder/native-after.yaml" -ErrorAction Stop
-    & .\.venv\Scripts\python.exe scripts/refresh_profiles.py $folder --core $Core --geo-dir $Geo --require-both
-    if ($LASTEXITCODE -ne 0) { throw "$platform 更新停止，请查看上方原因。" }
-}
+& .\.venv\Scripts\python.exe scripts/refresh_profiles.py $Work --all-platforms --core $Core --geo-dir $Geo
+if ($LASTEXITCODE -ne 0) { throw '三端更新未完成，请查看上方原因。' }
 ```
 
-成功时依次打印三个 `candidates-…` 目录。即使文件同名，也要从各自平台的目录取用。每次调用分别校验一对文件，某个平台失败时，已完成平台的候选仍保存在磁盘。三次都成功后再分发，各设备验收后，把对应输出目录的内容放进下一轮的同名平台子目录。在电脑上完成的 Mihomo 静态校验与手机实际 VPN、Windows 实际 TUN 的验收分别记录。
+成功时只打印一个新的 `candidates-…` 目录，里面有 `mac`、`windows`、`android` 三个子目录。六份全部通过 Mihomo 静态校验、输入复核也通过后，才交付整个目录。少一端、内核拒绝某一份或验证期间源文件有改动，本次都不会产生可分发的一半成果。只需维护一台设备时，前面的单平台命令仍然可用。
+
+各设备独立验收后，把整个输出目录留作下一轮基线。下次只需在它的顶层补入更新后的 `native-after.yaml`，对它运行相同命令。每端的报告会带上平台、原生快照的 SHA256 和固定组记录，便于发现错用目录，并在后续节点增减时保留固定名单。
+
+如果某端报错，先检查提示里的设备和文件名。Windows 两份模板都应启用 TUN、自动路由和严格路由。Mac 两份模板启用 TUN 和自动路由，严格路由沿用本机验收值。Android 由系统 VPN 接管，模板应关闭桌面 TUN 和追加系统 DNS。上轮报告损坏时，从私有备份取回同一轮完整的设备目录，再重新运行。
+
+**2026 年 12 月 2 日离线复验。** 同一份原生快照相对旧版新增、移除各 3 个节点。使用 Mihomo 1.19.15 和 1.19.32 的 macOS 构建，在禁止联网的环境中分别校验六份输出。六份均与各端留存的配置逐字节一致，其中 Windows 两份与当天真机验收的导入文件一致。把整批输出用作下一轮基线，原生内容相同时，六份 YAML 均可原样重现。[Windows 真机验收记录](ipv4-egress-case.md#windows-真机验收)
 
 ## 切换主用和备用
 
@@ -107,7 +102,10 @@ foreach ($platform in 'mac','windows','android') {
 
 ## 自动做什么，何时需要人判断
 
-- 从新版原生读取整条节点记录，包括地址、认证和协议参数；普通全量组随节点上下线更新，保留原优先顺序。精简过的固定成员组保留自己的名单。手选节点消失、固定成员消失时停止，由使用者重新选定。
+- 工具按 Mihomo 实际读取的 DNS 出站核对 `nameserver` 和已配置的通用 `fallback`。它们都应通过同一手动组，并沿该组的首选链到达代理节点。节点引导 DNS 单独配置。直连业务沿用设备模板的独立 DNS 策略。原生订阅调整有顺序的 DNS 策略时会提示复核。
+- IPv4 版会检查 TLS 嗅探是否覆盖 443 并保留数值目标，以及三个主站是否进入先接收 IPv4、再拒绝其他请求的子规则。本仓库的三个平台都把该子规则放在首位。前置的普通域名业务规则可以保留，只要能排除对三个主站的匹配。前置端口、地址或复杂逻辑规则可能先截获流量，工具会提示复核顺序。实际客户端覆写、DNS 出口和转发结果仍按设备手册验收。
+- 选点 JSON 出现重复键、节点凭据被 YAML 读成数字或布尔值、已有节点的出站链或接口设置变化时会停止。遇到凭据类型提示时，先在私有原件中确认字面值及引号，保留前导零等字符。工具的错误消息无需附上凭据。
+- 从新版原生读取整条节点记录，包括地址、认证和协议参数。普通全量组随节点上下线更新，保留原优先顺序。固定组只保留自己的名单。全量组的首选下线时，可从新旧两份都存在的同组成员里重新选点，写进 `selections.json` 后重跑。固定组成员下线时，还要复核该设备对应模板中的固定名单。
 - 沿用两份派生版各自的 DNS、IPv6、TUN、嗅探、子规则、有序规则及业务例外。上游有新增/删改/重排规则、组成员策略和其他顶层字段变化时会提示复核；不会在不知情时覆盖新规则，也不会把已撤销的直连例外加回来。遇到冲突，用本地编辑器的「选择以进行比较」比较原生前后两份，按业务保留或调整每份定制，再用本机内核与目标端验收，留好新基线。
 - 适用范围是这里的**内联节点和显式手动组**。动态 provider、自动组、新协议、独立节点定制与源数据不符等情况交给人工审查。相同名字的节点即使改了密码也可更新，若运营商换了实际出口，运行态仍要复核。
 - 工具读取更新前后快照，在临时目录校验所有候选后才一次交付。原生远程订阅仍由 Clash 更新。用户无需付费模型、订阅 URL 或把整份配置粘贴到聊天。回滚时在设备切回旧卡片和节点，再按记录恢复 GUI 与系统开关。

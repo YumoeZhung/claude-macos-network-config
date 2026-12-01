@@ -15,6 +15,9 @@ class ProfileError(Exception):
     pass
 
 
+STRING_CREDENTIALS = {"password", "username", "uuid", "psk", "private-key", "auth-str", "token", "client-secret"}
+
+
 class UniqueLoader(yaml.SafeLoader):
     def compose_node(self, parent, index):
         if self.check_event(yaml.AliasEvent):
@@ -41,11 +44,16 @@ UniqueLoader.add_constructor(yaml.resolver.BaseResolver.DEFAULT_MAPPING_TAG, uni
 def parse_yaml(raw):
     try:
         value = yaml.load(raw, Loader=UniqueLoader)
-    except (UnicodeError, yaml.YAMLError, RecursionError):
+    except (yaml.YAMLError, ValueError, OverflowError, KeyError, TypeError, AttributeError, RecursionError):
         # Parser errors may contain subscription credentials. Do not echo them.
         raise ProfileError("无法读取 YAML；请在本地检查路径、UTF-8 编码和语法。") from None
     if not isinstance(value, dict):
         raise ProfileError("配置顶层必须是 YAML 映射。")
+    if isinstance(value.get("proxies"), list):
+        for node in value["proxies"]:
+            # An unquoted numeric password can lose leading zeros on reserialization.
+            if isinstance(node, dict) and any(not isinstance(node[k], str) for k in node.keys() & STRING_CREDENTIALS):
+                raise ProfileError("节点凭据被 YAML 识别为非文本。请核对原值并用引号明确写成字符串。")
     return value
 
 
@@ -113,8 +121,8 @@ def enable_ipv4_profile(candidate, selector):
 
 
 def build(source, overlay, selector, platform="mac", variant="dns-follow"):
-    if not selector or any(c in selector for c in ",#\r\n"):
-        raise ProfileError("选择组不能为空或含逗号、#、换行；请使用可用于规则和 DNS 的组名。")
+    if not selector or any(c in selector for c in ",#&=\r\n"):
+        raise ProfileError("选择组不能为空或含逗号、#、&、=、换行，请使用可用于规则和 DNS 的组名。")
     groups = source.get("proxy-groups", [])
     if not isinstance(groups, list) or not all(isinstance(g, dict) for g in groups):
         raise ProfileError("源文件 proxy-groups 不是有效列表。")

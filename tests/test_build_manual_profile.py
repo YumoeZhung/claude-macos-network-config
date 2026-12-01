@@ -9,6 +9,8 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
+import yaml
+
 ROOT = Path(__file__).resolve().parents[1]
 SPEC = importlib.util.spec_from_file_location("manual_profile", ROOT / "scripts/build_manual_profile.py")
 manual = importlib.util.module_from_spec(SPEC)
@@ -56,6 +58,11 @@ class ManualProfileTests(unittest.TestCase):
             self.assertIn(f"DOMAIN-SUFFIX,{domain},手动代理", result["rules"][:6])
 
     def test_rejects_missing_automatic_ambiguous_or_unsafe_selector(self):
+        for selector in ("choice&DIRECT", "choice=one"):
+            source = copy.deepcopy(self.source)
+            source["proxy-groups"][0]["name"] = selector
+            with self.subTest(selector=selector), self.assertRaisesRegex(manual.ProfileError, "组不能为空或含"):
+                manual.build(source, self.overlay, selector)
         for selector in ("", "missing", "a,b", "a#b", "a\nb"):
             with self.subTest(selector=selector), self.assertRaises(manual.ProfileError):
                 manual.build(self.source, self.overlay, selector)
@@ -99,6 +106,14 @@ class ManualProfileTests(unittest.TestCase):
         with self.assertRaises(manual.ProfileError):
             manual.build(self.source, self.overlay, "手动代理")
 
+    def test_ambiguous_credentials_never_change_during_serialization(self):
+        for literal in ("001234", "on", "2026-12-02"):
+            with self.subTest(literal=literal), self.assertRaisesRegex(manual.ProfileError, "凭据") as error:
+                manual.parse_yaml(f"proxies: [{{password: {literal}}}]")
+            self.assertNotIn(literal, str(error.exception))
+            source = manual.parse_yaml(f"proxies: [{{password: '{literal}'}}]")
+            self.assertEqual(manual.parse_yaml(yaml.safe_dump(source))["proxies"][0]["password"], literal)
+
     def test_android_requires_independent_vpn_setup(self):
         result = manual.build(self.source, self.overlay, "手动代理", "android")
         self.assertNotIn("tun", result)
@@ -137,16 +152,18 @@ class ManualProfileTests(unittest.TestCase):
     def test_cli_does_not_echo_private_yaml_on_parse_error(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "bad.yaml"
-            path.write_text("password: [SYNTHETIC_SECRET\n")
             output = Path(directory) / "candidate.yaml"
-            process = subprocess.run([sys.executable, str(ROOT / "scripts/build_manual_profile.py"),
-                                      "--source", str(path), "--overlay", str(path),
-                                      "--selector", "手动代理", "--output", str(output)],
-                                     capture_output=True, text=True)
-            self.assertNotEqual(process.returncode, 0)
-            self.assertNotIn("SYNTHETIC_SECRET", process.stdout + process.stderr)
-            self.assertNotIn("Traceback", process.stderr)
-            self.assertFalse(output.exists())
+            for raw in ("password: [SYNTHETIC_SECRET\n", "password: !!int SYNTHETIC_SECRET\n"):
+                path.write_text(raw, encoding="utf-8")
+                with self.subTest(raw=raw):
+                    process = subprocess.run([sys.executable, str(ROOT / "scripts/build_manual_profile.py"),
+                                              "--source", str(path), "--overlay", str(path),
+                                              "--selector", "手动代理", "--output", str(output)],
+                                             capture_output=True, text=True)
+                    self.assertNotEqual(process.returncode, 0)
+                    self.assertNotIn("SYNTHETIC_SECRET", process.stdout + process.stderr)
+                    self.assertNotIn("Traceback", process.stderr)
+                    self.assertFalse(output.exists())
 
     def test_failed_write_does_not_publish_partial_candidate(self):
         with tempfile.TemporaryDirectory() as directory:
