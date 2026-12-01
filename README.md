@@ -1,8 +1,16 @@
-# Claude macOS 网络配置与登录前验收
+# Claude 登录前的网络配置与验收
 
-给普通用户和代为配置的 Agent：**先验收电脑环境，再验收手机环境；手机下载安装、登录并完成订阅后，最后登录电脑。** 主线是 **macOS + Clash Verge Rev + Mihomo + Android Clash Meta + 官方 Claude App / Desktop / Claude Code**。
+电脑使用 Windows 或 macOS、Clash Verge Rev 和 Mihomo，手机使用 Android Clash Meta。首次准备时，先在电脑做无账号网络验收，再在手机独立验收、安装官方 App、登录与核对订阅，最后登录电脑。已有手机订阅的人可以单独为新电脑做网络验收。
 
-最近一次整理于 **2026-11-26**。各次实测的日期及设备见下文。
+| 我现在要做什么 | 从这里开始 |
+|---|---|
+| 自己操作，已拿到 YAML 或只有原生订阅 | [人工准备指南](docs/manual-setup.md) |
+| 配 Windows 或查“网页出口正常、DNS 却有本地运营商” | [Windows 设置、严格路由和 PowerShell 验收](docs/windows-runbook.md) |
+| 配 Mac 或 Android | [macOS 手册](docs/macos-runbook.md) · [Android 设置与独立验收](docs/android.md) |
+| 请本机 Agent 完成已授权的配置 | [Agent 起始指令](#让你的-agent-开始工作) |
+| 原生订阅已更新，维护 DNS 跟随版和 IPv4 出口版 | [在本地生成并校验两份候选](docs/subscription-update.md) |
+
+最近一次整理于 **2026-12-02**。Windows 的实机对照、Mac 和 Android 的既有采样分别标明来源。
 
 ## 我们如何理解 Claude 的账号风控
 
@@ -53,7 +61,7 @@ Cookie 清理放在电脑网络配置之前，目的是**避免后续登录沿�
 - [ ] DNS 上游连接走选定代理，节点域名解析不会依赖尚未建立的代理造成循环。
 - [ ] 常规 DNS 测试未出现未经解释的本地运营商解析器。
 - [ ] 已用下方工具交叉检查；网站分流中的国内 IPv4 出口已逐项解释，Claude 及验证依赖没有意外直连。
-- [ ] Clash `ipv6: false`、`dns.ipv6: false` 已生效；现有 macOS 网络服务 IPv6 Off。
+- [ ] Clash 的 `ipv6: false`、`dns.ipv6: false` 已核对；macOS 核对现有上网服务 IPv6，Windows 核对实际适配器、IPv6 地址、路由与字面地址探针。
 - [ ] 指定公网 IPv6 地址的测试失败，同时 IPv4 测试成功。
 - [ ] Claude 目标端出口地区符合预期；能取得 CDN 入口时核对其地区，异常已解释或排除。
 - [ ] 用户要求直连的应用仍按原目标工作。
@@ -94,7 +102,8 @@ Cookie 清理放在电脑网络配置之前，目的是**避免后续登录沿�
 把下面这段发给有本机操作权限的 Agent：
 
 ```text
-请读取这个仓库的 AGENTS.md 和 docs/macos-runbook.md，按阶段完成本机配置。
+请读取 AGENTS.md；Windows 读 docs/windows-runbook.md，macOS 读 docs/macos-runbook.md，Android 读 docs/android.md。
+已有适用于本机的完整 YAML，从备份、GUI 覆写和运行态检查开始；只有原生订阅时参考 docs/manual-setup.md。
 先只读检查 Claude Desktop、Claude Code、扩展和后台任务。
 如果仍在运行，只做被动检查，先让我结束任务；不要切节点或重载网络。
 配置电脑网络前，按明确范围清理 Claude 相关 Cookie / 站点数据；不要默认清掉所有网站登录状态。

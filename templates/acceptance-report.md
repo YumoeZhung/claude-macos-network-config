@@ -3,8 +3,8 @@
 > 真实报告放在仓库外或被忽略的 `reports/`，公开版本须脱敏。
 
 - 时间和时区：
-- 执行 Agent：
-- macOS / Clash Verge / Mihomo 版本：
+- 执行人或 Agent：
+- 操作系统 / Clash 客户端 / Mihomo 版本：
 - 网络类型（公司 Wi-Fi / 家庭 Wi-Fi / 热点）：
 - 用户授权的操作范围：
 - 变更前客户端已退出：Desktop / Code / 扩展 / 自动任务（分别说明证据）：
@@ -38,6 +38,8 @@
 | 候选配置内核校验 | | |
 | 原订阅保留、独立配置已加载 | | |
 | TUN / 规则模式 / 末级节点 | | |
+| Windows 严格路由、系统代理/PAC、GUI DNS 覆写与 Chrome 安全 DNS（其他平台可填不适用） | | |
+| DNS 修改前后单项对照，同一网络、节点、浏览器的 Extended 运营商/地区；分别记录 Clash IPv6 开关 | | |
 | DNS nameserver 绑定实际选择组 | | |
 | 引导 DNS 独立且 Claude 域名无直连例外 | | |
 | DNS 上游实际代理链 | | |
@@ -52,7 +54,7 @@
 | Claude 验证依赖的 DNS / 代理路径 | | |
 | Clash 运行态 IPv6 false | | |
 | DNS IPv6 false、AAAA 空答案 | | |
-| 各现有系统网络服务 IPv6 Off | | |
+| 系统 IPv6 状态（Mac 上网服务，Windows 适配器地址与路由，Android VPN） | | |
 | 两个指定 IPv6 地址失败、IPv4 对照成功 | | |
 | 用户要求的业务直连 | | |
 

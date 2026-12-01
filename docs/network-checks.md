@@ -1,6 +1,6 @@
 # 多站点检测：出口、分流、DNS 与 WebRTC
 
-检测入口初次核对于 **2026-11-13**，CleanIP、目标出口和 DNS 对照于 **2026-11-26** 补充。本页配合 [macOS 操作手册](macos-runbook.md) 第 5 阶段使用。手机在自己实际使用的浏览器和网络中独立验收。
+在每台设备日常使用的网络与浏览器中取证。系统操作与终端命令见 [Windows 手册](windows-runbook.md)、[macOS 手册](macos-runbook.md)和 [Android 手册](android.md)。
 
 全局顺序为电脑先验收、手机后验收，之后才在手机下载官方 App 并登录 / 订阅，最后登录电脑。新装用户无需安装 Claude 就能执行这些网络测试；初始浏览器旧会话清理按 macOS 手册第 0 节完成。
 
@@ -13,6 +13,8 @@
 将原始 IP、截图、解析器清单及规则链留在私有报告；公开仓库只留脱敏结论。工具打不开、请求失败或结果为空时填写“未验证”，不要填“通过”。
 
 ## 1. 综合初筛：WildAI + IPinfo.CV
+
+[IPinfo.io](https://ipinfo.io/) 可用来读取网页出口的 IP、ASN 和地理标签。下文的 IPinfo.CV 属于另一个站点。网页出口不能替代各目标回显或递归 DNS 测试。
 
 - [WildAI 网络检测](https://bewild.ai/network-detection?source=claude-subscribe)：作为此前使用的出口初筛入口。
 - [IPinfo.CV：Claude AI IP 检测](https://ipinfo.cv/claude-ai-check)：补充查看出口国家、ASN / 网络属性和环境一致性提示。
@@ -86,6 +88,8 @@ DNSLeakTest Extended 使用随机的 `*.test.dnsleaktest.com`。让检测域名�
 
 ## 4. WebRTC：核对有效地址和 UDP 路径
 
+Claude 诊断里的 IP 是 HTTPS 请求的源地址。随机测试域名的权威服务器看到的是向它查询的递归解析器地址；即使发往公共 DoH 的连接确实经同一个节点，检测页仍可显示解析服务商自己的 IP。WebRTC 的 server-reflexive 候选是 STUN 服务看到的 NAT 映射，relay 候选属于 TURN 中继。三者没有逐字相等的技术要求。若预期 UDP 也走单一出口，却看到了本地运营商公网候选，需要单独查 UDP 路径。账号使用时间和检测站评分不能建立“三个 IP 相等即可防封”的因果关系。[DNSLeakTest 解释](https://www.dnsleaktest.com/what-is-a-dns-leak.html) · [ICE 候选定义](https://www.rfc-editor.org/rfc/rfc8445.html#section-5.1.1)
+
 使用 [Net.Coffee WebRTC](https://ip.net.coffee/webrtc/) 或 [IPinfo.CV WebRTC](https://ipinfo.cv/webrtc-check)，必要时与 [BrowserLeaks WebRTC](https://browserleaks.com/webrtc) 交叉验证。记录候选地址、类型、是否为有效公网 IPv4 / IPv6，以及实际 HTTP 出口和可观察到的 STUN 连接链。
 
 - 出现本地运营商公网 IP，即使同时有代理 IP，也要追踪这条旁路；不是只有“全部国内 IP”才处理。
@@ -97,6 +101,6 @@ DNSLeakTest Extended 使用随机的 `*.test.dnsleaktest.com`。让检测域名�
 
 ## 5. 完成目标验收，再登录
 
-电脑阶段返回 [macOS 操作手册](macos-runbook.md) 第 5.4 节完成目标域名与 CDN 核查，同时完成 IPv6 与业务直连验收，再填写 [验收报告](../templates/acceptance-report.md)。随后推进手机配置与独立验收、手机安装登录及订阅，最后回电脑登录。明确区分实测、用户反馈、历史结果与待验证。
+电脑按对应的 [Windows 手册](windows-runbook.md) 或 [macOS 手册](macos-runbook.md) 完成目标域名、CDN、IPv6 和业务直连验收，再填写[验收报告](../templates/acceptance-report.md)。随后推进手机配置与独立验收、手机安装登录及订阅，最后回电脑登录。明确区分实测、用户反馈、历史结果与待验证。
 
 任何未解释的本地 DNS、公网 IPv6 旁路、WebRTC 运营商出口，或 Claude / 验证请求直连，都先停在验收阶段处理。阿里云等已确认的业务直连单独记录；不把“所有站点分数全绿”作为验收目标。

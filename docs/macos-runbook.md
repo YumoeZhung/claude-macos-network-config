@@ -28,6 +28,8 @@ python3 scripts/inspect_macos.py
 
 ## 1. 记录基线和私下备份
 
+已经拿到本机专用 YAML 时，可从[人工快速清单](manual-setup.md#mac-快速清单)完成备份、导入与 GUI 核对，再回到本手册做终端验收。
+
 记录当前网络（公司 Wi-Fi / 家庭 Wi-Fi / 热点）、Clash 版本、Mihomo 版本、配置名称、选择组和最终节点。不要为了记录而重新选择节点。
 
 Clash Verge Rev 常见配置目录：
