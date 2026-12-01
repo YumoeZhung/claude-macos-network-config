@@ -69,6 +69,19 @@ Android 文件以本次已验收的 Mac 副本为底稿，保留真实 A 记录�
 
 同轮另外检查了 **Mac 正在使用的 Large 日本04 和实际 TUN**。三站均返回 HTTP 200、同一 IPv4、JP / NRT，Cloudflare 和 Google 两个公网 IPv6 字面地址均在建连阶段失败。对三个域名，本机 DNS 监听端的 AAAA 查询均成功返回空答案，系统查询只列 IPv4。控制器的 `/dns/query` 却均能查到上游 AAAA。判断应用实际取得的地址，要看应用所用的解析路径。[macOS 无账号验收](macos-runbook.md#5-不登录账号的网络验收)
 
+### Windows 真机验收
+
+据用户回传的 Windows 复测报告，两张新卡片均与导入文件一致，分别通过本机 Mihomo v1.19.15 的 `-t` 校验，退出码均为 0。两轮共用规则模式、TUN、自动路由和严格路由。Chrome 安全 DNS、系统 HTTP 代理、PAC 和 Verge DNS 覆写均关闭。
+
+| 本地卡片 | 生效的增强模式与末级节点 | 三个目标各自的 trace | DNSLeakTest Extended |
+|---|---|---|---|
+| `dns-follow.yaml`（备用） | `fake-ip`，Game 日本 | 均 HTTP 200、JP / NRT，本轮同一 IPv4 | Google，日本和美国，未见中国移动 |
+| `ipv4.yaml`（主用） | `normal`，Large 日本04 | 均 HTTP 200、JP / NRT，本轮同一 IPv4 | 2 个 Cloudflare 解析器，均在日本，未见中国移动 |
+
+每轮都在 Mihomo 连接表逐条核对了 `claude.ai`、`api.anthropic.com` 和 `platform.claude.com` 的 TUN 连接。CleanIP 两轮均未探测到浏览器 IPv6，Cloudflare、Google 两个公网 IPv6 字面地址均返回 curl 7 / HTTP 000，TCP 连接未建立。Windows 的解析器记录只到国家，城市待核。验收结束时主用为 `ipv4.yaml` 和 Large 日本04，原订阅、全局规则及 Typeless、向日葵的直连和 DNS 策略均已保留。
+
+对照留存的两份 Windows 交付文件，12 月 1 日旧版写的是 `tun.strict-route: false`，12 月 2 日新版写的是 `true`。新版还同步了两个节点显示名称及相关组的成员列表。两份的 DNS、嗅探、IPv4 子规则和全部 2,374 条有序分流规则相同，主手动组的三个候选及首选 Large 日本04 也相同。
+
 ## 两个容易误判的现象
 
 - **Google 日本首页跳到 `google.cn/m`。** 使用手机浏览器标识逐跳查看响应，`google.co.jp` 和 `www.google.co.jp` 先后返回 301，`www.google.com` 返回指向 `www.google.cn/m` 的 302，最后一跳返回 404。各跳均经选定代理。先核对每跳的 `Location` 和代理链，再判断是否命中直连。同节点访问日文搜索首页返回 200。[当时验证的日文首页](https://www.google.com.hk/webhp?hl=ja&gl=JP)

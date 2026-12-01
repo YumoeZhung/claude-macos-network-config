@@ -87,6 +87,8 @@ Get-NetFirewallRule -PolicyStore ActiveStore -Name $ruleName | Format-Table Name
 
 ## 6. 回滚与登录顺序
 
+主备两张新卡片均通过验收后，可以在「订阅」中直接删除已停用的旧本地卡片。保留用于取得更新的原生远程订阅、当前主备卡片和这对文件的维护基线。Verge 2.4.3 删除卡片时也会移除它在配置目录中的 YAML 和关联的单卡覆写。若以后仍想恢复旧版，可提前将这些文件另存到私有目录，并在回滚记录中写下重新导入的位置。[Verge 2.4.3 删除卡片的实现](https://github.com/clash-verge-rev/clash-verge-rev/blob/v2.4.3/src-tauri/src/config/profiles.rs#L282-L346)
+
 切回记录的旧本地或远程配置和末级节点，再恢复 TUN、严格路由、系统代理/PAC、端口、Chrome 及改过的系统设置；复查 IPv4 与需保留的业务。把无法取得的证据写成“未验证”。首次准备按[手机手册](android.md)独立验收手机，再由用户安装、登录、核对订阅；最后回电脑复核网络并登录。已有手机和账号可以沿用。维护这台 Windows 电脑时只做本设备的网络验收。
 
 ## 交给 Windows Codex 复测

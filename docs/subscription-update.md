@@ -65,7 +65,7 @@ macOS 终端（将三个路径替换为实际位置）：
 
 **每次实际换卡。** 完成当前设备上受切换影响的任务，记录旧卡片与末级节点。按表选新卡片和节点，用新的无账号连接看三个 Claude 主站是否都实际回显预期 IPv4，再跑 DNSLeakTest Extended，记录解析器运营商和城市。DNS 解析器的地址可以不同于网页出口。Windows 另用终端复核三站及两个公网 IPv6 字面地址。出现本地运营商解析器、三站只有耗时或实际节点不符时，切回此前通过的卡片和节点。首次在某台设备启用 Game 备用版，也要在那台设备验收。[Windows 命令](windows-runbook.md#4-浏览器与终端分别验收) · [Mac 命令](macos-runbook.md#5-不登录账号的网络验收) · [手机验收](android.md#手机验收)
 
-12 月 2 日从同一组快照生成的两份 Windows 候选均已在 Mac 隔离内核联网复测。Game 版的 Extended 返回日本和美国的 Google，Large 04 版返回东京 Cloudflare。两者均未见本地运营商。无需为得到相同的解析器名单修改规则。[生成、出口与 DNS 对照记录](ipv4-egress-case.md#12-月-2-日的双版本对照)
+12 月 2 日，用户在 Windows 上用同一套开关验收了两张卡片，最后选回 Large 日本04 主用。Game 版的 Extended 列出日本和美国的 Google，Large 04 版列出两个位于日本的 Cloudflare，两轮均未见中国移动。下次更新沿用这对已验收的 YAML、配套原生基线及选点文件。更早的派生卡片可以从 Verge 移除。[Windows 真机验收](ipv4-egress-case.md#windows-真机验收) · [移除旧卡片](windows-runbook.md#6-回滚与登录顺序)
 
 ## 自动做什么，何时需要人判断
 
