@@ -49,6 +49,44 @@ macOS 终端（将三个路径替换为实际位置）：
 
 成功时打印一个新 `candidates-…` 目录。在 `report.json` 的 `profiles` 下确认有 `dns-follow` 和 `ipv4` 两项，看各自的 `selections`、规则数、文件 SHA256 以及本轮节点变动数。把两份 YAML 各自导入为**新的本地配置**，保留旧卡片。若后来改过派生规则或 GUI 选点，先同步回私有工作副本，再做下次更新。
 
+## 一次生成三端配置
+
+如果三端使用同一份原生订阅，可以在一台电脑上运行下面任意一段命令。它依次调用更新器三次，共生成六份 YAML。每个平台都有自己的 `dns-follow.yaml`（本例首选 Game 日本）和 `ipv4.yaml`（本例首选 Large 日本04）。Windows 文件保留严格路由，Mac 文件保留 Mac 的业务规则，手机文件由 Android VPN 接管。
+
+每轮准备一个私有目录，里面的 `mac`、`windows`、`android` 三个子目录各放该平台上轮的 `native-before.yaml`、两份派生 YAML 和已有的 `selections.json`。将本次更新的原生文件保存为这个私有目录顶层的 `native-after.yaml`。从项目根目录执行。
+
+**用 Mac 生成六份。** 将三个路径换成本机的实际位置。
+
+```sh
+(
+  set -eu
+  WORK='/实际路径/三端私有目录'
+  CORE='/实际路径/verge-mihomo'
+  GEO='/实际路径/Clash 数据目录'
+  for platform in mac windows android; do
+    folder="$WORK/$platform"
+    cp "$WORK/native-after.yaml" "$folder/native-after.yaml"
+    .venv/bin/python scripts/refresh_profiles.py "$folder" --core "$CORE" --geo-dir "$GEO" --require-both
+  done
+)
+```
+
+**用 Windows 生成六份。** 在 PowerShell 中执行。
+
+```powershell
+$Work = Read-Host '三端私有目录的完整路径'
+$Core = Read-Host 'Mihomo 可执行文件的完整路径'
+$Geo = Read-Host '保存 GeoData 的目录'
+foreach ($platform in 'mac','windows','android') {
+    $folder = Join-Path $Work $platform
+    Copy-Item -LiteralPath "$Work/native-after.yaml" -Destination "$folder/native-after.yaml" -ErrorAction Stop
+    & .\.venv\Scripts\python.exe scripts/refresh_profiles.py $folder --core $Core --geo-dir $Geo --require-both
+    if ($LASTEXITCODE -ne 0) { throw "$platform 更新停止，请查看上方原因。" }
+}
+```
+
+成功时依次打印三个 `candidates-…` 目录。即使文件同名，也要从各自平台的目录取用。每次调用分别校验一对文件，某个平台失败时，已完成平台的候选仍保存在磁盘。三次都成功后再分发，各设备验收后，把对应输出目录的内容放进下一轮的同名平台子目录。在电脑上完成的 Mihomo 静态校验与手机实际 VPN、Windows 实际 TUN 的验收分别记录。
+
 ## 切换主用和备用
 
 本例的 Windows 主用是 **IPv4 出口优化版 + Large 日本04**，备用是 **DNS 跟随版 + Game 日本**。在「订阅」切整张卡片，再到「代理」核对实际末级节点。IPv4 版的手动组只保留三个候选，Game 在另一个配置里。下表也适用于分别导入了本平台两份配置的 Mac 和 Android。
