@@ -43,7 +43,7 @@
 | DNS nameserver 绑定实际选择组 | | |
 | 引导 DNS 独立且 Claude 域名无直连例外 | | |
 | DNS 上游实际代理链 | | |
-| WildAI / IPinfo.CV 综合初筛字段（非总分） | | |
+| IPinfo.CV 初筛的出口国家、ASN、网络属性和环境提示 | | |
 | Net.Coffee 网站分流：各目标 IPv4 出口、域名、规则链 | | |
 | CleanIP 三个主站各自回显的 IP、浏览器 IPv4 及 IPv6 探测结果 | | |
 | 同一实际出口的 CleanIP 商业 VPN 标签、Net.Coffee 滥用记录及各自评分栏目 | | |

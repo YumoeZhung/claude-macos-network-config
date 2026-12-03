@@ -157,7 +157,7 @@ curl --noproxy '*' -6 --connect-timeout 5 --max-time 10 --resolve 'dns.google:44
 
 按 [多站点检测与结果判读](network-checks.md) 执行：
 
-1. 用 [WildAI](https://bewild.ai/network-detection?source=claude-subscribe) 与 [IPinfo.CV Claude 检测](https://ipinfo.cv/claude-ai-check) 做综合初筛，保留字段明细。
+1. 用 IPinfo.CV 做出口初筛，记录出口国家、ASN、网络属性和环境提示。[IPinfo.CV Claude 检测](https://ipinfo.cv/claude-ai-check)
 2. 用 [Net.Coffee](https://ip.net.coffee/) 的网站分流测试检查不同目标看到的 IPv4 出口；出现国内出口时查具体域名与命中规则。保留用户要求的 EAS / DSW 等直连，Claude 与验证依赖的意外直连须处理。
 3. 做下述 DNS 交叉验证；可用 [Net.Coffee DNS](https://ip.net.coffee/dns/) 与 [IPinfo.CV DNS](https://ipinfo.cv/dns-leak-check) 补充。
 4. 用 [Net.Coffee WebRTC](https://ip.net.coffee/webrtc/) 或 [IPinfo.CV WebRTC](https://ipinfo.cv/webrtc-check) 核对有效公网候选地址和 UDP 路径。无候选或超时记未验证，不视为代理通过。

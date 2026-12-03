@@ -48,7 +48,6 @@
 
 | 来源 | 用途与证据范围 |
 |---|---|
-| [WildAI](https://bewild.ai/network-detection?source=claude-subscribe) | 原有初筛与用户反馈，不作为 DNS / 多目标出口的完整验收 |
 | [IPinfo.CV Claude 检测](https://ipinfo.cv/claude-ai-check) | 已核对公开说明；本次仅加入方法，未执行完整本机浏览器测试 |
 | [IPinfo.CV DNS](https://ipinfo.cv/dns-leak-check) / [WebRTC](https://ipinfo.cv/webrtc-check) | 已核对独立专项检测入口 |
 | [Net.Coffee](https://ip.net.coffee/) | 多目标出口检查；Cloudflare 中国国内直连案例有用户截图与当时内核连接证据 |

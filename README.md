@@ -11,7 +11,7 @@
 | 原生订阅已更新，维护 DNS 跟随版和 IPv4 出口版 | [单平台生成两份](docs/subscription-update.md) · [一次生成 Mac、Windows、Android 共六份](docs/subscription-update.md#一次生成三端配置) |
 | 在 Game 日本备用和 Large 日本04 主用之间切换 | [三种设备的开关与验收](docs/subscription-update.md#切换主用和备用) · [给 Windows Codex 的复测指令](docs/windows-runbook.md#交给-windows-codex-复测) |
 
-最近一次整理于 **2026-12-02**。Windows 的实机对照、Mac 和 Android 的既有采样分别标明来源。
+最近一次整理于 **2026-12-03**。Windows 的实机对照、Mac 和 Android 的既有采样分别标明来源。
 
 ## 我们如何理解 Claude 的账号风控
 
@@ -69,14 +69,13 @@ Cookie 清理放在电脑网络配置之前，目的是**避免后续登录沿�
 
 无法取得某项证据时填写“未验证”，不要用别人的截图、电脑端结果或相同节点名称代替本机验收。
 
-## 网络检测入口：不要只看 WildAI
+## 网络检测入口
 
 按“综合初筛 → 网站分流 → DNS → WebRTC → 目标服务路径”的顺序检查。以下测试放在**登录前的无账号验收阶段**；已经在使用 Claude 时，先完成任务并退出，再主动检测。
 
 | 入口 | 本仓库用它检查什么 |
 |---|---|
-| [WildAI 网络检测](https://bewild.ai/network-detection?source=claude-subscribe) | 保留为出口初筛；此前的低风险结果没有覆盖后来发现的联通 DNS 和网站国内直连出口 |
-| [IPinfo.CV：Claude AI IP 检测](https://ipinfo.cv/claude-ai-check) | 补充出口地区、网络属性与环境提示；DNS / WebRTC 告警继续看独立测试明细 |
+| [IPinfo.CV 的 Claude AI IP 检测](https://ipinfo.cv/claude-ai-check) | 初筛时记录出口国家、ASN、网络属性和环境提示。DNS 与 WebRTC 按下方专项入口复核 |
 | [CleanIP 的 Claude 检测](https://cleanip.io/claude) | 在“Claude 看到的出口 IP”逐行比对 `claude.ai`、`api.anthropic.com`、`platform.claude.com` 和浏览器 IPv4，再看浏览器 IPv6、商业 VPN 标签及未计分项 |
 | [Net.Coffee：IP 查询与网站分流](https://ip.net.coffee/) | 比较访问不同目标的实际出口，排查浏览器是否还会向某些目标暴露国内 IPv4 |
 | [Net.Coffee 的 Claude 检测](https://ip.net.coffee/claude/) | 核对国内 IPv4、Cloudflare、Claude 三张出口卡的实际 IP 和地区，按该次出口查信任分与滥用记录 |

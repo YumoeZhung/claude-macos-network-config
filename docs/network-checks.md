@@ -12,14 +12,9 @@
 
 将原始 IP、截图、解析器清单及规则链留在私有报告；公开仓库只留脱敏结论。工具打不开、请求失败或结果为空时填写“未验证”，不要填“通过”。
 
-## 1. 综合初筛：WildAI + IPinfo.CV
+## 1. 浏览器出口初筛
 
-[IPinfo.io](https://ipinfo.io/) 可用来读取网页出口的 IP、ASN 和地理标签。下文的 IPinfo.CV 属于另一个站点。网页出口不能替代各目标回显或递归 DNS 测试。
-
-- [WildAI 网络检测](https://bewild.ai/network-detection?source=claude-subscribe)：作为此前使用的出口初筛入口。
-- [IPinfo.CV：Claude AI IP 检测](https://ipinfo.cv/claude-ai-check)：补充查看出口国家、ASN / 网络属性和环境一致性提示。
-
-记录具体字段，而不只抄“低风险”或总分。本次经历中，WildAI 低风险反馈之后仍发现过联通 DNS 与网站分流的国内 IPv4 出口，因此流程不能止于该页。这里说明的是已知检测覆盖不足，不宣称其未来版本永远没有新增功能。
+用 IPinfo.CV 的 Claude AI IP 检测记录出口国家、ASN、网络属性和环境提示。需要对照网页出口时，可在同一浏览器用 IPinfo.io 查询 IP、ASN 和地理标签。[IPinfo.CV Claude 检测](https://ipinfo.cv/claude-ai-check) · [IPinfo.io](https://ipinfo.io/)
 
 IPinfo.CV 已核对页面说明和独立 DNS / WebRTC 入口；**本次文档更新没有执行其完整浏览器检测，不记录为本机已通过**。页面写“DNS 需复核”时，应进入解析器测试，不能仅凭提示认定发生泄漏。
 
