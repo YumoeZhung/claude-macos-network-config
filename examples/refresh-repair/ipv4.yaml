@@ -1,0 +1,31 @@
+# Windows IPv4 出口优化版的合成模板，仅供离线复现。
+mode: rule
+ipv6: false
+tun: {enable: true, auto-route: true, strict-route: true}
+dns:
+  enable: true
+  ipv6: false
+  enhanced-mode: normal
+  nameserver: ["https://1.1.1.1/dns-query#Manual"]
+  proxy-server-nameserver: [192.0.2.53]
+  nameserver-policy: {office.example.invalid: 192.0.2.53}
+sniffer:
+  enable: true
+  parse-pure-ip: true
+  override-destination: false
+  sniff: {TLS: {ports: [443]}}
+proxies:
+  - {name: node-game, type: ss, server: game.example.invalid, port: 443, cipher: aes-128-gcm, password: 'demo-game'}
+  - {name: node-main, type: ss, server: main.example.invalid, port: 443, cipher: aes-128-gcm, password: 'demo-old'}
+  - {name: node-retired, type: ss, server: retired.example.invalid, port: 443, cipher: aes-128-gcm, password: 'demo-retired'}
+proxy-groups:
+  - {name: Manual, type: select, proxies: [node-main, node-game]}
+sub-rules:
+  Main-IPv4:
+    - IP-CIDR,0.0.0.0/0,Manual,no-resolve
+    - MATCH,REJECT
+rules:
+  - SUB-RULE,(OR,((DOMAIN-SUFFIX,claude.ai),(DOMAIN-SUFFIX,anthropic.com),(DOMAIN-SUFFIX,claude.com))),Main-IPv4
+  - IP-CIDR6,2000::/3,REJECT,no-resolve
+  - DOMAIN,office.example.invalid,DIRECT
+  - MATCH,Manual

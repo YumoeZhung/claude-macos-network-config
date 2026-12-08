@@ -1,0 +1,9 @@
+# 公开合成样例。所有节点均为虚构。
+proxies:
+  - {name: node-game, type: ss, server: game.example.invalid, port: 443, cipher: aes-128-gcm, password: 'demo-game'}
+  - {name: node-main, type: ss, server: main.example.invalid, port: 443, cipher: aes-128-gcm, password: 'demo-old'}
+  - {name: node-retired, type: ss, server: retired.example.invalid, port: 443, cipher: aes-128-gcm, password: 'demo-retired'}
+proxy-groups:
+  - {name: Manual, type: select, proxies: [node-game, node-main, node-retired]}
+rules:
+  - MATCH,Manual

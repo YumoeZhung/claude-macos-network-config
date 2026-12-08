@@ -9,9 +9,10 @@
 | 配 Mac 或 Android | [macOS 手册](docs/macos-runbook.md) · [Android 设置与独立验收](docs/android.md) |
 | 请本机 Agent 完成已授权的配置 | [Agent 起始指令](#让你的-agent-开始工作) |
 | 原生订阅已更新，维护 DNS 跟随版和 IPv4 出口版 | [单平台生成两份](docs/subscription-update.md) · [一次生成 Mac、Windows、Android 共六份](docs/subscription-update.md#一次生成三端配置) |
+| 更新脚本报错，只有网页版 ChatGPT 可以帮忙 | [可复制的提示词、可上传的虚构配置和本机验证步骤](docs/chatgpt-update-repair.md) |
 | 在 Game 日本备用和 Large 日本04 主用之间切换 | [三种设备的开关与验收](docs/subscription-update.md#切换主用和备用) · [给 Windows Codex 的复测指令](docs/windows-runbook.md#交给-windows-codex-复测) |
 
-最近一次整理于 **2026-12-03**。Windows 的实机对照、Mac 和 Android 的既有采样分别标明来源。
+最近一次整理于 **2026-12-08**。Windows 的实机对照、Mac 和 Android 的既有采样分别标明来源。
 
 ## 我们如何理解 Claude 的账号风控
 

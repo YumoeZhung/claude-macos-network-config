@@ -1,0 +1,9 @@
+# 同一虚构订阅的一次更新。node-main 换密码，node-retired 下线，node-new 加入。
+proxies:
+  - {name: node-game, type: ss, server: game.example.invalid, port: 443, cipher: aes-128-gcm, password: 'demo-game'}
+  - {name: node-main, type: ss, server: main.example.invalid, port: 443, cipher: aes-128-gcm, password: 'demo-new'}
+  - {name: node-new, type: ss, server: new.example.invalid, port: 443, cipher: aes-128-gcm, password: 'demo-added'}
+proxy-groups:
+  - {name: Manual, type: select, proxies: [node-game, node-main, node-new]}
+rules:
+  - MATCH,Manual

@@ -1,0 +1,4 @@
+{
+  "dns-follow": {"Manual": "node-game"},
+  "ipv4": {"Manual": "node-main"}
+}
