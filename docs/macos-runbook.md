@@ -157,16 +157,14 @@ curl --noproxy '*' -6 --connect-timeout 5 --max-time 10 --resolve 'dns.google:44
 
 按 [多站点检测与结果判读](network-checks.md) 执行：
 
-1. 用 IPinfo.CV 做出口初筛，记录出口国家、ASN、网络属性和环境提示。[IPinfo.CV Claude 检测](https://ipinfo.cv/claude-ai-check)
+1. 在 CleanIP 记录三个 Claude 主站各自回显的地址和浏览器 IPv4、IPv6，再与第 5.4 节的新连接、规则和末级节点核对。如需复核浏览器出口的地区或网络归属，可选用 IPinfo.CV。[CleanIP 的 Claude 检测](https://cleanip.io/claude) · [IPinfo.CV](https://ipinfo.cv/claude-ai-check)
 2. 用 [Net.Coffee](https://ip.net.coffee/) 的网站分流测试检查不同目标看到的 IPv4 出口；出现国内出口时查具体域名与命中规则。保留用户要求的 EAS / DSW 等直连，Claude 与验证依赖的意外直连须处理。
-3. 做下述 DNS 交叉验证；可用 [Net.Coffee DNS](https://ip.net.coffee/dns/) 与 [IPinfo.CV DNS](https://ipinfo.cv/dns-leak-check) 补充。
+3. 按下文检查 DNSLeakTest Extended 的解析器列表。其他可选的 DNS 检测入口包括 [Net.Coffee DNS](https://ip.net.coffee/dns/) 和 [IPinfo.CV DNS](https://ipinfo.cv/dns-leak-check)。
 4. 用 [Net.Coffee WebRTC](https://ip.net.coffee/webrtc/) 或 [IPinfo.CV WebRTC](https://ipinfo.cv/webrtc-check) 核对有效公网候选地址和 UDP 路径。无候选或超时记未验证，不视为代理通过。
-
-CleanIP 可在同一页比对三个 Claude 主站的出口与浏览器 IPv4、IPv6。记录每个主站实际回显的地址，然后与第 5.4 节的新连接、规则和末级节点核对。[CleanIP 的 Claude 检测](https://cleanip.io/claude)
 
 综合检测页低风险不能结束验收。保持原节点与模式，不为消除红色提示开启全局代理或删除业务直连规则。
 
-使用用户实际浏览器访问 [BrowserLeaks DNS](https://browserleaks.com/dns) 与 [DNSLeakTest](https://www.dnsleaktest.com/)（Extended test）。记录出口、解析器归属和时间。
+在实际使用的浏览器中完成 DNSLeakTest Extended，记录出口、解析器归属和时间。需要独立复核时，可选用 BrowserLeaks DNS 对照解析器列表。[DNSLeakTest](https://www.dnsleaktest.com/) · [BrowserLeaks DNS](https://browserleaks.com/dns)
 
 - 初始发现本地联通解析器参与，属于需追踪的旁路信号，暂停登录。
 - 日本出口下出现日本 / 美国公共解析器，进入目标域名核查；不要按国旗数量直接判定失败或通过。

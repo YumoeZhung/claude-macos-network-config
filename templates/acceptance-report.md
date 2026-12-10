@@ -44,13 +44,13 @@
 | DNS nameserver 绑定实际选择组 | | |
 | 引导 DNS 独立且 Claude 域名无直连例外 | | |
 | DNS 上游实际代理链 | | |
-| IPinfo.CV 初筛的出口国家、ASN、网络属性和环境提示 | | |
+| IPinfo.CV 浏览器出口复核（可选，使用时填写 IP、国家或地区、ASN 及网络属性） | | |
 | Net.Coffee 网站分流：各目标 IPv4 出口、域名、规则链 | | |
 | CleanIP 三个主站各自回显的 IP、浏览器 IPv4 及 IPv6 探测结果 | | |
 | 同一实际出口的 CleanIP 商业 VPN 标签、Net.Coffee 滥用记录及各自评分栏目 | | |
 | 国内出口逐项解释：预期业务直连 / 意外直连 / 待核查 | | |
-| BrowserLeaks / DNSLeakTest Extended 的解析器、运营商、城市及轮次 | | |
-| Net.Coffee / IPinfo.CV 独立 DNS 测试（如执行） | | |
+| DNSLeakTest Extended 的解析器、运营商、地区（含页面列出的城市）及轮次 | | |
+| 独立 DNS 复核（可选，使用 BrowserLeaks DNS、Net.Coffee DNS 或 IPinfo.CV DNS 时填写站点及解析器归属） | | |
 | WebRTC 有效公网候选、HTTP 出口与 UDP 路径 | | |
 | Claude 验证依赖的 DNS / 代理路径 | | |
 | Clash 运行态 IPv6 false | | |

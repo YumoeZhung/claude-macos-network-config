@@ -77,10 +77,10 @@ Agent 不得因为用户表达这一目标，就在 Claude 使用期间替用户
 
 ## 手机验收
 
-- 在手机实际浏览器按 [多站点检测流程](network-checks.md) 使用 IPinfo.CV 与 Net.Coffee；记录网站分流中的国内 IPv4 出口，并区分预期直连与旁路。独立执行 DNS 和 WebRTC 测试，不只看综合低风险提示。
+- 在手机实际浏览器用 Net.Coffee 检查网站分流和 WebRTC，记录国内 IPv4 出口，区分预期直连与旁路。如需复核浏览器出口的地区或网络归属，可选用 IPinfo.CV。[多站点检测流程](network-checks.md) · [IPinfo.CV](https://ipinfo.cv/claude-ai-check)
 - 在新建的无账号浏览会话中查看 CleanIP 三个主站各自回显的 IP，与同页浏览器 IPv4 比对。另记浏览器 IPv6 的探测结果，再运行 DNSLeakTest Extended 并记录解析器归属。[CleanIP](https://cleanip.io/claude) · [DNSLeakTest](https://www.dnsleaktest.com/)
 - IPv4 正常，出口符合预期；[test-ipv6.com](https://test-ipv6.com/) 等显示公网 IPv6 不可用。
-- [BrowserLeaks DNS](https://browserleaks.com/dns) 与 [DNSLeakTest](https://www.dnsleaktest.com/) 检查没有未经解释的本地运营商解析器。
+- 如需复核 Extended 的结果，可选用 BrowserLeaks DNS，对照解析器列表是否出现本地运营商。[BrowserLeaks DNS](https://browserleaks.com/dns)
 - 目标域名 / CDN 验收按 macOS 手册中的同一证据标准，不能用手机 DNS 国旗代替。
 - 检查休眠 / 息屏后 Clash 仍工作。若测试断线阻断，先停止 Claude，再停止 VPN，以无账号普通网页确认断网，最后恢复 VPN 并重新验收。
 - 分别记录 VPN 两个开关、Claude / Google Play 商店的后台策略、Clash Meta 保活策略；界面文案不同或选项不可用时注明，不能替用户假定已开启。应用后台限制不替代 VPN 断线阻断。

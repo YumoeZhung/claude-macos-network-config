@@ -14,7 +14,7 @@
 
 ## 1. 浏览器出口初筛
 
-用 IPinfo.CV 的 Claude AI IP 检测记录出口国家、ASN、网络属性和环境提示。需要对照网页出口时，可在同一浏览器用 IPinfo.io 查询 IP、ASN 和地理标签。[IPinfo.CV Claude 检测](https://ipinfo.cv/claude-ai-check) · [IPinfo.io](https://ipinfo.io/)
+如需复核 CleanIP 的浏览器出口，可选用 IPinfo.CV 的 Claude 检测页，记录出口 IP、国家或地区、ASN 及网络属性。比较地区标签前，先确认两站显示的是同一个 IP。也可在 IPinfo.io 查询 IP、ASN 和地理标签。[IPinfo.CV Claude 检测](https://ipinfo.cv/claude-ai-check) · [IPinfo.io](https://ipinfo.io/)
 
 IPinfo.CV 已核对页面说明和独立 DNS / WebRTC 入口；**本次文档更新没有执行其完整浏览器检测，不记录为本机已通过**。页面写“DNS 需复核”时，应进入解析器测试，不能仅凭提示认定发生泄漏。
 
@@ -68,7 +68,9 @@ Claude 综合检测页的 DNS 通过随机子域名与结果接口取得解析�
 
 ## 3. DNS：必须看到解析器明细
 
-主交叉验证使用 [BrowserLeaks DNS](https://browserleaks.com/dns) 与 [DNSLeakTest](https://www.dnsleaktest.com/) 的 Extended test；补充入口为 [Net.Coffee DNS](https://ip.net.coffee/dns/)（可选深度测试）和 [IPinfo.CV DNS](https://ipinfo.cv/dns-leak-check)。
+常规验收在 DNSLeakTest 选择 **Extended test**，等全部轮次完成。如需第二个站点复核，可选用 BrowserLeaks DNS，在同一卡片和节点下比较两站列出的解析器、运营商和地区。若只在其中一站看到本地宽带运营商，把站点与对应结果一起反馈给 Agent。[DNSLeakTest](https://www.dnsleaktest.com/) · [BrowserLeaks DNS](https://browserleaks.com/dns)
+
+其他可选的 DNS 检测入口包括 [Net.Coffee DNS](https://ip.net.coffee/dns/) 和 [IPinfo.CV DNS](https://ipinfo.cv/dns-leak-check)。
 
 记录解析器 IP、运营商、地区与当前网页出口。测试域名的递归解析器和目标网页看到的来源 IP 不属于同一字段：网页出口是日本，DNS 仍可能出现本地联通解析器；反过来，DNS 已按预期代理，某个网站仍可能被规则直连。
 

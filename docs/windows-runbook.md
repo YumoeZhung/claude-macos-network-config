@@ -47,6 +47,8 @@
 
 用无登录状态 Chrome 打开 IPinfo，记下网页 IPv4、国家和 ASN。CleanIP 要看到三个目标**分别实际回显的地址**并和浏览器 IPv4 对比；Net.Coffee 核对分流，Extended 看完整解析器列表；WebRTC 另查是否出现意外的运营商公网候选。无可用候选时记为“未取得 UDP 出口”。[IPinfo](https://ipinfo.io/) · [CleanIP](https://cleanip.io/claude) · [Net.Coffee](https://ip.net.coffee/claude/) · [WebRTC 检测](https://ip.net.coffee/webrtc/)
 
+需要独立对照时，可选用 IPinfo.CV 复核浏览器出口的地区和网络归属，或用 BrowserLeaks DNS 复核 Extended 列出的解析器和运营商。[IPinfo.CV](https://ipinfo.cv/claude-ai-check) · [BrowserLeaks DNS](https://browserleaks.com/dns)
+
 在 Windows 原生 PowerShell 运行。使用系统自带的 `curl.exe`，`-q` 忽略个人 curl 配置，`--noproxy '*'` 跳过显式 HTTP 代理，TUN 继续工作。每个站点都要收到成功响应与自己的 `ip`、`loc`、`colo`。只有头部 `CF-Ray` 时可记录后缀；403/挑战页、字段缺失时记录实际状态。CDN 城市会变化。把同时段的请求与「连接」里的末级节点配对。
 
 ```powershell

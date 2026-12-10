@@ -33,6 +33,8 @@ Agent 确认新卡已在本设备启用并完成本机检查后，用平时使�
 | [CleanIP](https://cleanip.io/claude) | 在「Claude 看到的出口 IP」看 `claude.ai`、`api.anthropic.com`、`platform.claude.com` 三行。地区应符合预期。使用 IPv4 优化版时，三行应在本轮显示同一 IPv4，浏览器应未检出公网 IPv6。更新后可以出现新的 IP。 |
 | [Net.Coffee 的 Claude 检测](https://ip.net.coffee/claude/) · [WebRTC](https://ip.net.coffee/webrtc/) | 看 Claude 出口的地区，再看 WebRTC 是否出现本地运营商的公网地址。区分 Claude 出口、DNS 解析器和 WebRTC 候选，各栏可以显示不同 IP。 |
 | [DNSLeakTest](https://www.dnsleaktest.com/) | 点 **Extended test**，等所有轮次完成。看解析器的运营商和地区。若同时出现预期的公共 DNS 和本地宽带运营商，把两者都反馈给 Agent。 |
+| 可选 · [IPinfo.CV](https://ipinfo.cv/claude-ai-check) | 想复核浏览器出口时，看出口 IP、国家或地区及网络归属（ASN），与同轮 CleanIP 的浏览器出口对照。 |
+| 可选 · [BrowserLeaks DNS](https://browserleaks.com/dns) | 想复核 DNSLeakTest Extended 的结果时，对照两站列出的解析器、运营商和地区，留意是否出现本地宽带运营商。 |
 
 可以直接回复 Agent：`设备 __，卡片／节点 __，CleanIP 三站地区 __、是否同一 IPv4 __、浏览器 IPv6 __，WebRTC __，Extended 的运营商和地区 __。` 只有耗时、空白或超时就写「未测到」。看见意外出口或本地运营商地址时，先保持 Claude 关闭，让同一 Agent 对照连接记录排查，修复后在本设备复测。需要核对网站分流或补做 DNS 对照时，按[检测明细](docs/network-checks.md)操作。
 
