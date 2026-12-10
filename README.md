@@ -94,7 +94,8 @@ Cookie 清理放在电脑网络配置之前，目的是**避免后续登录沿�
 | 我现在遇到的情况 | 操作入口 |
 |---|---|
 | 原生订阅已更新，要重新生成两种派生配置 | [单设备离线更新](docs/subscription-update.md) · [一次生成 Mac、Windows、Android 共六份](docs/subscription-update.md#一次生成三端配置) |
-| 更新脚本报错，手边只有网页版 ChatGPT | [可复制的提示词、可上传的虚构配置和本机验证步骤](docs/chatgpt-update-repair.md) |
+| 原生代理组、协议或规则大改，普通更新停止 | [查看真实结构差异，选择沿用本地分流或迁移新分组](docs/subscription-update.md#原生代理组或规则大改时) |
+| 更新脚本报错，手边只有网页版 ChatGPT | [四份真实文件怎样准备、选点何时要补、可复制的排障提示词](docs/chatgpt-update-repair.md) |
 | 在 Game 日本备用和 Large 日本04 主用之间切换 | [三种设备的开关与验收](docs/subscription-update.md#切换主用和备用) · [给 Windows Codex 的复测指令](docs/windows-runbook.md#交给-windows-codex-复测) |
 | Windows 网页出口正常，DNS 检测却出现本地运营商 | [核对严格路由、活动网卡与实际 DNS 路径](docs/windows-runbook.md#3-dns-出现本地运营商时) |
 

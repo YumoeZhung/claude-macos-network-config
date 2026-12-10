@@ -23,6 +23,14 @@ VARIANTS = {"dns-follow": "fake-ip", "ipv4": "normal"}
 PLATFORMS = ("mac", "windows", "android")
 BUILTINS = {"DIRECT", "REJECT", "REJECT-DROP", "PASS", "COMPATIBLE", "GLOBAL"}
 NODE_ROUTING = {"dialer-proxy", "interface-name", "routing-mark", "ip-version"}
+INLINE_COMMON = {"name", "type", "server", "port", "password", "udp"}
+REVIEWED_FIELDS = {
+    "ss": INLINE_COMMON | {"cipher"},
+    "ssr": INLINE_COMMON | {"cipher", "protocol", "protocol-param", "protocolparam",
+                            "obfs", "obfs-param", "obfsparam"},
+    "anytls": INLINE_COMMON | {"alpn", "client-fingerprint", "skip-cert-verify", "sni"},
+}
+REQUIRED_TEXT = {"ss": ("cipher",), "ssr": ("cipher", "protocol", "obfs"), "anytls": ()}
 
 
 def signature(value):
@@ -121,6 +129,55 @@ def check_template_nodes(nodes, old_nodes):
     if (any(signature(nodes[k]) != signature(old_nodes[k]) for k in nodes.keys() & old_nodes.keys())
             or payloads(nodes, nodes.keys() - old_nodes.keys()) != payloads(old_nodes, old_nodes.keys() - nodes.keys())):
         raise ProfileError("派生节点数据与旧原生基线不对应。请核对源文件或审查节点定制。")
+
+
+def reviewed_nodes(source):
+    """Use self-contained node definitions when retaining the reviewed local routing policy."""
+    providers = source.get("proxy-providers", {})
+    if not isinstance(providers, dict) or providers:
+        raise ProfileError("仅同步内联节点时不能使用 proxy-providers。")
+    nodes = named(source.get("proxies"))
+    for node in nodes.values():
+        kind = node.get("type")
+        if not isinstance(kind, str) or kind not in REVIEWED_FIELDS or not node.keys() <= REVIEWED_FIELDS[kind]:
+            raise ProfileError("节点含尚未支持的协议、出站选项或字段，请先审查结构。")
+        server, password = node.get("server"), node.get("password")
+        if not isinstance(server, str) or not server.strip() or not isinstance(password, str) or not password:
+            raise ProfileError("内联节点缺少可用的服务器或文本凭据。")
+        if not all(isinstance(node.get(k), str) and node[k] for k in REQUIRED_TEXT[kind]):
+            raise ProfileError("内联节点缺少协议所需的文本参数，请核对原件。")
+        if any(type(node[k]) is not bool for k in ("udp", "skip-cert-verify") if k in node):
+            raise ProfileError("节点的 UDP 或证书校验选项须为布尔值。")
+        if "alpn" in node and not string_list(node["alpn"]):
+            raise ProfileError("节点的 ALPN 须为协议名称列表。")
+        text_options = ("client-fingerprint", "sni", "protocol-param", "protocolparam", "obfs-param", "obfsparam")
+        if any(not isinstance(node[k], str) for k in text_options if k in node):
+            raise ProfileError("节点的 TLS 或 SSR 文本参数格式异常，请核对原件。")
+        port = str(node.get("port", ""))
+        if not re.fullmatch(r"[0-9]{1,5}", port) or not 1 <= int(port) <= 65535:
+            raise ProfileError("内联节点端口须为有效端口号。")
+        for key, alias in (("protocol-param", "protocolparam"), ("obfs-param", "obfsparam")):
+            if key in node and alias in node and node[key] != node[alias]:
+                raise ProfileError("同一 SSR 参数的两种拼写取值不同，请复核原件。")
+    return nodes
+
+
+def local_group_state(template, old_nodes, new_nodes, previous_fixed):
+    """Keep the local policy: full node pools follow the catalog, subsets stay fixed."""
+    template_nodes, groups = inventory(template)
+    fixed = set(previous_fixed)
+    updated = {}
+    for name, group in groups.items():
+        members = group["proxies"]
+        pool = template_nodes.keys() & members
+        if pool and pool != template_nodes.keys():
+            fixed.add(name)
+        kept = [m for m in members if m not in template_nodes or m in new_nodes]
+        if pool == template_nodes.keys() and name not in fixed:
+            kept_names = set(kept)
+            kept.extend(n for n in new_nodes if n not in kept_names)
+        updated[name] = dict(group, proxies=kept)
+    return (old_nodes, groups, new_nodes, updated), fixed
 
 
 def dns_outbound(server):
@@ -358,8 +415,10 @@ def read_report(files):
         return {}
     report = json_object(files, "report.json")
     version = report.get("format_version", 1)
-    if type(version) is not int or version not in (1, 2):
+    if type(version) is not int or version not in (1, 2, 3):
         raise ProfileError("无法读取这个版本的 report.json，请核对上轮报告和工具版本。")
+    if (version == 3 or "update_policy" in report) and report.get("update_policy") != "local-groups":
+        raise ProfileError("上轮 report.json 的更新策略无效，请取回完整报告。")
 
     def is_digest(value):
         return isinstance(value, str) and re.fullmatch(r"[0-9a-f]{64}", value) is not None
@@ -425,7 +484,52 @@ def snapshot(folder, platforms):
     return upstream, inputs
 
 
-def build_candidates(files, after, after_raw, platform, require_both, previous):
+def describe_native(profile):
+    # Only fixed labels and counts go in the printable statistics. Names and
+    # values in a provider map, a node or a DNS policy can identify the subscription.
+    proxies = profile.get("proxies", [])
+    groups = profile.get("proxy-groups", [])
+    rules = profile.get("rules", [])
+    if not all(isinstance(v, list) for v in (proxies, groups, rules)):
+        raise ProfileError("原生的 proxies、proxy-groups 或 rules 已不再是列表，请在本机检查字段类型。")
+    nodes = named(proxies) if proxies else {}
+    providers = [profile.get(key, {}) for key in ("proxy-providers", "rule-providers")]
+    if not all(isinstance(mapping, dict) for mapping in providers):
+        raise ProfileError("原生的 provider 字段类型有变，请在本机检查。")
+    known = set(REVIEWED_FIELDS) | {"vmess", "vless", "trojan", "hysteria2", "tuic", "wireguard"}
+    types = Counter(n["type"] if isinstance(n.get("type"), str) and n["type"] in known else "其他"
+                    for n in nodes.values())
+    stats = {"内联节点": len(nodes), "节点协议": dict(sorted(types.items())), "代理组": len(groups),
+             "规则": len(rules), "节点提供方": len(providers[0]), "规则提供方": len(providers[1]),
+             "跳过节点证书校验的记录": sum(n.get("skip-cert-verify") is True for n in nodes.values())}
+    return nodes, stats
+
+
+def inspect_update(folder, platforms):
+    raw, inputs = snapshot(folder, platforms)
+    after = parse_yaml(raw)
+    new_nodes, stats = describe_native(after)
+    summary = {"新原生": stats, "各端": {}}
+    for device, files in inputs.items():
+        if "native-before.yaml" not in files:
+            raise ProfileError(f"{device or '本端'} 缺少 native-before.yaml。")
+        before = parse_yaml(files["native-before.yaml"])
+        old_nodes, old_stats = describe_native(before)
+        common = old_nodes.keys() & new_nodes.keys()
+        summary["各端"][device or "本端"] = {
+            "旧原生": old_stats, "新增节点": len(new_nodes.keys() - old_nodes.keys()),
+            "移除节点": len(old_nodes.keys() - new_nodes.keys()),
+            "同名记录变更": sum(signature(old_nodes[n]) != signature(new_nodes[n]) for n in common),
+            "旧派生模板": [v for v in VARIANTS if v + ".yaml" in files],
+            "原生规则有变": signature(before.get("rules")) != signature(after.get("rules")),
+            "原生DNS有变": (signature(before.get("dns")) != signature(after.get("dns"))
+                           or dns_policy_order(before) != dns_policy_order(after)),
+        }
+    print(json.dumps(summary, ensure_ascii=False, indent=2))
+    print("本机复核用 SHA-256：", hashlib.sha256(raw).hexdigest())
+
+
+def build_candidates(files, after, after_raw, platform, require_both, previous, keep_local_policy=False):
     if "native-before.yaml" not in files:
         raise ProfileError("缺少更新前的原生 native-before.yaml。")
     variants = [v for v in VARIANTS if f"{v}.yaml" in files]
@@ -444,16 +548,24 @@ def build_candidates(files, after, after_raw, platform, require_both, previous):
     baseline = files["native-before.yaml"]
     if previous and previous["inputs_sha256"]["native-after.yaml"] != hashlib.sha256(baseline).hexdigest():
         raise ProfileError("旧原生与上轮报告记录的基线不一致，请核对 native-before.yaml。")
-    state = check_upstream(parse_yaml(baseline), after)
-    old, new = state[0], state[2]
+    before = parse_yaml(baseline)
+    if keep_local_policy:
+        old, new = reviewed_nodes(before), reviewed_nodes(after)
+    else:
+        if previous.get("update_policy") == "local-groups":
+            raise ProfileError("上轮选择保留本地分流，请先复核新原生，再传入 --reviewed-node-pool。")
+        state = check_upstream(before, after)
+        old, new = state[0], state[2]
     report = {
-        "format_version": 2,
+        "format_version": 3 if keep_local_policy else 2,
         "nodes_added": len(new.keys() - old.keys()), "nodes_removed": len(old.keys() - new.keys()),
         "nodes_changed": sum(signature(old[k]) != signature(new[k]) for k in old.keys() & new.keys()),
         "inputs_sha256": {n: hashlib.sha256(raw).hexdigest() for n, raw in files.items()},
         "profiles": {},
     }
     report["inputs_sha256"]["native-after.yaml"] = hashlib.sha256(after_raw).hexdigest()
+    if keep_local_policy:
+        report["update_policy"] = "local-groups"
     if platform:
         report["platform"] = platform
     built = {}
@@ -462,8 +574,10 @@ def build_candidates(files, after, after_raw, platform, require_both, previous):
         template = parse_yaml(files[f"{variant}.yaml"])
         if platform:
             check_platform_profile(template, platform)
-        profile, fixed = refresh_with_policy(template, variant, choices.get(variant, {}), state, after,
-                                             last.get("fixed_groups", []))
+        previous_fixed = last.get("fixed_groups", [])
+        if keep_local_policy:
+            state, previous_fixed = local_group_state(template, old, new, previous_fixed)
+        profile, fixed = refresh_with_policy(template, variant, choices.get(variant, {}), state, after, previous_fixed)
         built[variant] = profile
         report["profiles"][variant] = {
             "fixed_groups": fixed, "rules": len(profile["rules"]),
@@ -492,13 +606,15 @@ def write_private(path, content):
         stream.write(content)
 
 
-def run(folder, core, geo, *, require_both=False, all_platforms=False, platform=None):
+def run(folder, core, geo, *, require_both=False, all_platforms=False, platform=None, reviewed_node_pool=None):
     if platform is not None and (platform not in PLATFORMS or all_platforms):
         raise ProfileError("请选择单一目标平台或 --all-platforms。")
     folder = folder.resolve()
     core = core.resolve(strict=True)
     platforms = PLATFORMS if all_platforms else ("",)
     after_raw, inputs = snapshot(folder, platforms)
+    if reviewed_node_pool is not None and reviewed_node_pool.lower() != hashlib.sha256(after_raw).hexdigest():
+        raise ProfileError("已复核的 SHA-256 与 native-after.yaml 不一致，请核对本次原生快照。")
     after = parse_yaml(after_raw)
     batches = {}
     previous = {}
@@ -514,8 +630,8 @@ def run(folder, core, geo, *, require_both=False, all_platforms=False, platform=
     for device, files in inputs.items():
         target = device or platform
         try:
-            batches[device] = build_candidates(files, after, after_raw, target,
-                                               require_both or all_platforms, previous[device])
+            batches[device] = build_candidates(files, after, after_raw, target, require_both or all_platforms,
+                                               previous[device], keep_local_policy=reviewed_node_pool is not None)
         except ProfileError as exc:
             if target:
                 raise ProfileError(f"{target}：{exc}") from None
@@ -558,17 +674,26 @@ def run(folder, core, geo, *, require_both=False, all_platforms=False, platform=
 def main():
     parser = argparse.ArgumentParser(description="从原生更新前后快照和现有派生配置生成新候选。")
     parser.add_argument("folder", type=Path, help="私有输入目录")
-    parser.add_argument("--core", type=Path, required=True, help="本机实际 Mihomo 可执行文件")
-    parser.add_argument("--geo-dir", type=Path, required=True, help="已有 GeoData 的目录")
+    parser.add_argument("--core", type=Path, help="本机实际 Mihomo 可执行文件")
+    parser.add_argument("--geo-dir", type=Path, help="已有 GeoData 的目录")
     parser.add_argument("--require-both", action="store_true", help="两份派生模板必须齐全才生成候选")
+    action = parser.add_mutually_exclusive_group()
+    action.add_argument("--inspect", action="store_true", help="只打印真实快照的结构统计与摘要，不生成候选")
+    action.add_argument("--reviewed-node-pool", metavar="SHA256",
+                        help="同步已复核快照的内联节点，保留设备本地分组、规则与 DNS。填写新版原生文件摘要")
     target = parser.add_mutually_exclusive_group()
     target.add_argument("--platform", choices=PLATFORMS, help="单平台生成时核对该设备的模板设置")
     target.add_argument("--all-platforms", action="store_true", help="从 mac、windows、android 子目录整批生成六份")
     args = parser.parse_args()
+    if not args.inspect and (not args.core or not args.geo_dir):
+        parser.error("生成候选需要 --core 和 --geo-dir。")
     os.umask(0o077)
     try:
+        if args.inspect:
+            inspect_update(args.folder, PLATFORMS if args.all_platforms else ("",))
+            return 0
         dest = run(args.folder, args.core, args.geo_dir.resolve(), require_both=args.require_both,
-                   all_platforms=args.all_platforms, platform=args.platform)
+                   all_platforms=args.all_platforms, platform=args.platform, reviewed_node_pool=args.reviewed_node_pool)
     except ProfileError as exc:
         print(f"停止：{exc}", file=sys.stderr)
         return 1

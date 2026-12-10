@@ -88,6 +88,113 @@ class RefreshTests(unittest.TestCase):
         with self.assertRaises(tool.ProfileError):
             tool.refresh(self.template, "ipv4", {}, self.state, self.fresh)
 
+    def redesigned_source(self):
+        native = copy.deepcopy(self.fresh)
+        native["proxies"][0] = {"name": "one", "type": "anytls", "server": "secret.example.invalid",
+                                "port": 443, "password": "private-rotated", "skip-cert-verify": True}
+        native["proxy-groups"] = [{"name": "upstream-new", "type": "select", "proxies": ["two", "one", "new"]}]
+        native["rule-providers"] = {"private-provider": {"type": "http", "url": "https://example.invalid/private"}}
+        native["rules"] = ["RULE-SET,private-provider,upstream-new", "MATCH,upstream-new"]
+        return native
+
+    def test_reviewed_catalog_preserves_local_policies_and_next_baseline(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(tool, "core_version", return_value="1.19.32"), \
+                patch.object(tool, "validate") as validate:
+            root = Path(tmp)
+            self.write_batch(root)
+            native = self.redesigned_source()
+            raw = yaml.safe_dump(native).encode()
+            (root / "native-after.yaml").write_bytes(raw)
+            digest = hashlib.sha256(raw).hexdigest()
+            for device in tool.PLATFORMS:
+                f = root / device / "ipv4.yaml"
+                template = tool.parse_yaml(f.read_bytes())
+                template["proxy-groups"][0]["proxies"] = ["two", "one"]
+                f.write_text(yaml.safe_dump(template), encoding="utf-8")
+            with self.assertRaisesRegex(tool.ProfileError, "provider"):
+                tool.run(root, Path(sys.executable), root, all_platforms=True)
+            with self.assertRaisesRegex(tool.ProfileError, "SHA-256"):
+                tool.run(root, Path(sys.executable), root, all_platforms=True, reviewed_node_pool="0" * 64)
+            self.assertFalse(list(root.glob("candidates-*")))
+            out = tool.run(root, Path(sys.executable), root, all_platforms=True, reviewed_node_pool=digest)
+            self.assertEqual(validate.call_count, 6)
+            for device in tool.PLATFORMS:
+                self.assertEqual(json.loads((out / device / "report.json").read_bytes())["update_policy"], "local-groups")
+                for variant in tool.VARIANTS:
+                    source = tool.parse_yaml((root / device / (variant + ".yaml")).read_bytes())
+                    result = tool.parse_yaml((out / device / (variant + ".yaml")).read_bytes())
+                    members = ["one", "two", "new"] if variant == "dns-follow" else ["two", "one"]
+                    self.assertEqual(result["proxy-groups"], [dict(source["proxy-groups"][0], proxies=members)])
+                    self.assertEqual(result["proxies"], native["proxies"])
+                    self.assertEqual(tool.without(result, {"proxies", "proxy-groups"}),
+                                     tool.without(source, {"proxies", "proxy-groups"}))
+            (out / "native-after.yaml").write_bytes(raw)
+            with self.assertRaisesRegex(tool.ProfileError, "上轮选择"):
+                tool.run(out, Path(sys.executable), root, all_platforms=True)
+            again = tool.run(out, Path(sys.executable), root, all_platforms=True, reviewed_node_pool=digest.upper())
+            for f in out.glob("*/*.yaml"):
+                self.assertEqual(f.read_bytes(), (again / f.relative_to(out)).read_bytes())
+
+    def test_reviewed_catalog_rejects_dynamic_nodes_and_unreviewed_options(self):
+        for change in (
+            lambda p: p.update({"proxy-providers": {"dynamic": {}}}),
+            lambda p: p.update({"proxy-providers": []}),
+            lambda p: p["proxies"][0].update({"dialer-proxy": "two"}),
+            lambda p: p["proxies"][0].update({"type": "direct"}),
+            lambda p: p["proxies"][0].update({"skip-cert-verify": "false"}),
+            lambda p: p["proxies"][0].update({"alpn": "h2"}),
+            lambda p: p["proxies"][0].update({"password": ""}),
+            lambda p: p["proxies"][0].update({"port": 65536}),
+            lambda p: p["proxies"].append(dict(p["proxies"][1])),
+        ):
+            native = self.redesigned_source()
+            change(native)
+            with self.subTest(change=change), self.assertRaises(tool.ProfileError):
+                tool.reviewed_nodes(native)
+        ssr = dict(node("demo"), type="ssr", protocol="origin", obfs="plain", protocolparam="a", port="443")
+        ssr["protocol-param"] = "a"
+        self.assertEqual(tool.reviewed_nodes({"proxies": [ssr]})["demo"], ssr)
+        ssr["protocol-param"] = "b"
+        with self.assertRaisesRegex(tool.ProfileError, "两种拼写"):
+            tool.reviewed_nodes({"proxies": [ssr]})
+
+    def test_reviewed_catalog_stops_on_retired_selection_or_fixed_member(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.write_inputs(root)
+            raw = yaml.safe_dump(self.redesigned_source()).encode()
+            (root / "native-after.yaml").write_bytes(raw)
+            fixed = root / "ipv4.yaml"
+            profile = tool.parse_yaml(fixed.read_bytes())
+            profile["proxy-groups"][0]["proxies"] = ["two", "retired"]
+            fixed.write_text(yaml.safe_dump(profile), encoding="utf-8")
+            choices = root / "selections.json"
+            for overrides, message in (({}, "固定成员"), ({"dns-follow": {"select": "retired"}}, "已选成员")):
+                choices.write_text(json.dumps(overrides))
+                with self.assertRaisesRegex(tool.ProfileError, message):
+                    tool.run(root, Path(sys.executable), root, require_both=True,
+                             reviewed_node_pool=hashlib.sha256(raw).hexdigest())
+                self.assertFalse(list(root.glob("candidates-*")))
+
+    def test_inspection_uses_real_structure_without_printing_private_values(self):
+        with tempfile.TemporaryDirectory() as tmp, redirect_stdout(io.StringIO()) as output:
+            root = Path(tmp)
+            self.write_inputs(root)
+            native = self.redesigned_source()
+            native["proxies"][-1]["type"] = "private-unknown-protocol"
+            raw = yaml.safe_dump(native).encode()
+            (root / "native-after.yaml").write_bytes(raw)
+            tool.inspect_update(root, ("",))
+            stats, digest = output.getvalue().split("本机复核用 SHA-256：")
+            self.assertEqual(digest.strip(), hashlib.sha256(raw).hexdigest())
+            summary = json.loads(stats)
+            self.assertEqual(summary["新原生"]["规则提供方"], 1)
+            self.assertEqual(summary["新原生"]["节点协议"], {"anytls": 1, "ss": 1, "其他": 1})
+            self.assertEqual(summary["各端"]["本端"]["同名记录变更"], 2)
+            for value in ("private", "example.invalid", "upstream-new", "retired"):
+                self.assertNotIn(value, stats)
+            self.assertFalse(list(root.glob("candidates-*")))
+
     def write_inputs(self, folder):
         ipv4 = copy.deepcopy(self.template)
         ipv4["dns"]["enhanced-mode"] = "normal"
