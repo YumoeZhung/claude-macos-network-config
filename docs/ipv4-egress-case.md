@@ -97,6 +97,8 @@ Mac 的隔离实例绑定物理出口，通过各自的 DNS 查询 A，再将数
 
 固定同一个 Game 节点，用 IPv4 版的数值目标路径作对照，三站在该轮回显同一 IPv4。两份配置的 DNS 监听端对三个主站的 AAAA 查询都成功返回空答案，远端按域名转发时仍能使用 IPv6。这一轮覆盖 Mac 隔离内核。Mac 日用 TUN 和浏览器、Windows、Android 的本轮结果需分别记录，12 月 2 日的 Windows 记录对应旧版。
 
+随后在三端 IPv4 卡的手动组末尾各追加 Game 日本，保留 Large 日本04 为首选。六份候选均通过 Mac 上 Mihomo 1.19.32 的静态校验，再用相同原生快照运行一次，六份 YAML 逐字节重现。在 Mac 的隔离内核加载四节点卡后，确认默认选中 Large 日本04，再通过该实例的手动组选择 Game。三个主站的连接表均显示经 Game 命中 IPv4 子规则，各站均返回 HTTP 200、同一 IPv4、JP/NRT。DNSLeakTest Extended 六轮列出一个东京 Cloudflare 解析器。[四节点卡的选点与维护](subscription-update.md#切换主用和备用)
+
 ## 两个容易误判的现象
 
 - **Google 日本首页跳到 `google.cn/m`。** 使用手机浏览器标识逐跳查看响应，`google.co.jp` 和 `www.google.co.jp` 先后返回 301，`www.google.com` 返回指向 `www.google.cn/m` 的 302，最后一跳返回 404。各跳均经选定代理。先核对每跳的 `Location` 和代理链，再判断是否命中直连。同节点访问日文搜索首页返回 200。[当时验证的日文首页](https://www.google.com.hk/webhp?hl=ja&gl=JP)
