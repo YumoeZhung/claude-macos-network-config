@@ -1,6 +1,6 @@
 # Windows 本机 Agent 配置与 DNS 排查
 
-适用于 Chrome、Clash Verge Rev 和 Mihomo。Agent 从第 1 步核对现状。只有原生订阅时按[首次配置手册](manual-setup.md)生成候选，已有本设备的完整 YAML 时直接校验。界面名称参考 Verge Rev 2.4.3。Agent 在本机查实际内核、配置与连接，用户负责[浏览器验收](../README.md#网络检测入口)。
+本手册由 Windows 上的 Agent 执行。本人按[Chrome 设置](../README.md#电脑上的-chrome)和[电脑系统设置](../README.md#电脑系统)核对自己的设备，最后做[浏览器验收](../README.md#网络检测入口)。Agent 从第 1 步开始，有 Windows 专用 YAML 时直接校验，只有原生订阅时按[首次配置手册](manual-setup.md)生成。界面名称参考 Verge Rev 2.4.3。
 
 ## 1. 记录原值，保留可切回的网络
 
@@ -11,7 +11,7 @@
 
 ## 2. 导入后还要看的开关
 
-同时保留 Game 日本备用和 Large 日本04 主用时，两张卡片共用下表里的 TUN、严格路由和 Chrome 设置。各自的 DNS 增强模式随卡片加载。[主用和备用切换表](subscription-update.md#切换主用和备用)
+一张 IPv4 卡可以包含多个手动节点。用户还使用 DNS 跟随版时，按卡片核对各自的增强模式，TUN 和严格路由共用下表的设置。[主用和备用切换表](subscription-update.md#切换主用和备用)
 
 | 到哪里看 | 此方案的目标 | 怎么知道已生效 |
 |---|---|---|
@@ -89,20 +89,17 @@ Get-NetFirewallRule -PolicyStore ActiveStore -Name $ruleName | Format-Table Name
 
 ## 6. 回滚与登录顺序
 
-主备两张新卡片均通过验收后，可以在「订阅」中直接删除已停用的旧本地卡片。保留用于取得更新的原生远程订阅、当前主备卡片和这对文件的维护基线。Verge 2.4.3 删除卡片时也会移除它在配置目录中的 YAML 和关联的单卡覆写。若以后仍想恢复旧版，可提前将这些文件另存到私有目录，并在回滚记录中写下重新导入的位置。[Verge 2.4.3 删除卡片的实现](https://github.com/clash-verge-rev/clash-verge-rev/blob/v2.4.3/src-tauri/src/config/profiles.rs#L282-L346)
+本次要使用的新卡验收通过后，可在「订阅」中移除已停用的旧本地卡片。保留原生远程订阅、实际使用的卡片及其维护基线。Verge 2.4.3 删除卡片时也会移除对应的 YAML 和单卡覆写。若需恢复旧版，先在私有目录留好这些文件。[Verge 2.4.3 删除卡片的实现](https://github.com/clash-verge-rev/clash-verge-rev/blob/v2.4.3/src-tauri/src/config/profiles.rs#L282-L346)
 
 切回记录的旧本地或远程配置和末级节点，再恢复 TUN、严格路由、系统代理/PAC、端口、Chrome 及改过的系统设置；复查 IPv4 与需保留的业务。把无法取得的证据写成“未验证”。首次准备按[手机手册](android.md)独立验收手机，再由用户安装、登录、核对订阅；最后回电脑复核网络并登录。已有手机和账号可以沿用。维护这台 Windows 电脑时只做本设备的网络验收。
 
 ## 交给 Windows Agent 复测
 
-这段指令给能操作该 Windows 电脑的 Agent。若文件在另一台电脑生成，先通过私有渠道交接 Windows 子目录。
+把这段指令和本次要测的 Windows 文件位置给本机 Agent。一张 IPv4 卡即可单独验收。文件在另一台电脑生成时，先私下传给 Windows。
 
 ```text
-请读本仓库的 AGENTS.md、docs/windows-runbook.md 和 docs/subscription-update.md。我授权你在这台 Windows 上复测我提供的两个本地 YAML。
-
-1. 确认本机没有正在使用的 Claude 会话或依赖本次切换的远控。记下当前订阅、节点和回滚步骤。用已安装的 Windows Mihomo -t 分别校验两个文件，再导入为两张新卡片。保留原订阅和已有的业务直连及 DNS 规则，包括本机已配置的 Typeless、向日葵例外。
-2. 逐项读取实际设置。目标是规则模式，TUN、自动路由和严格路由开启，Chrome 安全 DNS、显式系统代理/PAC 和会替换订阅 DNS 的覆写关闭。若有差异，记录具体项。保持 Windows 系统 IPv6 原设置。
-3. 依次验证 dns-follow.yaml 和 ipv4.yaml，选点以我的配置和更新报告为准（海豚湾案例分别为 Game 日本、Large 日本04）。每次核对当前配置的增强模式（分别为 fake-ip 和 normal）、有效严格路由和实际末级节点。若经过嵌套代理组，查清完整选择链。
-4. 每版都用新连接，按本手册第 4 节复测三个目标各自的 HTTPS trace 和两个 IPv6 字面地址。每张卡的终端和连接表查完后，保持卡片及节点，发我 CleanIP、Net.Coffee、DNSLeakTest Extended 的链接，等我反馈这张卡的浏览器结果再切下一张。未取得的项目写「待测」。保持严格路由，验收期间保持 Claude 退出。
-5. 每版一行记录内核版本及校验、增强模式、严格路由、末级节点、三个 HTTP 状态、是否同一 IPv4、loc/colo、浏览器 IPv6、两个 IPv6 探针和 DNS 运营商/地区。分别注明终端实测和我反馈的结果。最终启用我指定且已通过的主用卡，若有故障按记录恢复。订阅凭据及完整日志留在本机。
+请按本仓库 AGENTS.md 和 docs/windows-runbook.md，在这台 Windows 验收我提供的本地配置。只有一个文件就只验这一张。
+等本机 Claude 和受切换影响的远控任务结束，备份旧卡及选点，用已安装的 Mihomo 校验并导入新卡。保留原订阅、现有业务直连和 DNS 策略。
+按第 2 节核对规则模式、TUN、自动路由、严格路由、系统代理/PAC、DNS 覆写、增强模式和末级节点。我会在实际使用的 Chrome 资料中确认安全 DNS。按第 4 节查三个目标的 HTTPS 出口、TUN 连接链和两个 IPv6 字面探针。
+保持当前卡片和节点，给我 CleanIP、Net.Coffee 和 DNSLeakTest Extended 的链接，等我的浏览器反馈。多张卡时逐张完成。按卡记录你实测的结果和我反馈的结果，最后保留我指定且已验收的主用卡。
 ```
