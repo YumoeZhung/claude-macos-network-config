@@ -93,7 +93,7 @@ Mac 的隔离实例绑定物理出口，通过各自的 DNS 查询 A，再将数
 | Mac 候选 | 三个站看到的出口 | Extended 看到的解析器 |
 |---|---|---|
 | IPv4 出口优化 · Large 日本04 | 配对的三条连接均 HTTP 200、JP/NRT、同一 IPv4，命中 IPv4 子规则。另一轮有一次 TLS 建连失败，同站后续新连接成功 | 2 个东京 Cloudflare |
-| DNS 跟随 · Game 日本 | 三站可达，均经预定节点。多轮均出现网站回显 IPv6，逐站的地址族随连接变化，未达到三站同一 IPv4 | Google（日本、美国）及东京 Cloudflare |
+| DNS 跟随 · Game 日本 | 三站均经预定节点，均回显 `loc=JP`、`colo=NRT`。多轮中有站点回显 IPv6，符合本轮日本地区预期，未达到同一轮三站同一 IPv4 的目标 | Google（日本、美国）及东京 Cloudflare |
 
 固定同一个 Game 节点，用 IPv4 版的数值目标路径作对照，三站在该轮回显同一 IPv4。两份配置的 DNS 监听端对三个主站的 AAAA 查询都成功返回空答案，远端按域名转发时仍能使用 IPv6。这一轮覆盖 Mac 隔离内核。Mac 日用 TUN 和浏览器、Windows、Android 的本轮结果需分别记录，12 月 2 日的 Windows 记录对应旧版。
 
