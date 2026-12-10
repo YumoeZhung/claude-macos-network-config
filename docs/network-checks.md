@@ -1,6 +1,6 @@
 # 多站点检测：出口、分流、DNS 与 WebRTC
 
-在每台设备日常使用的网络与浏览器中取证。系统操作与终端命令见 [Windows 手册](windows-runbook.md)、[macOS 手册](macos-runbook.md)和 [Android 手册](android.md)。
+用户从 [README 的浏览器验收表](../README.md#网络检测入口)开始，在每台设备日常使用的网络上读取页面结果。Agent 在同一卡片和节点下对照系统状态、终端及实际连接，负责排查异常、记录证据和安排复测。[Windows 手册](windows-runbook.md) · [macOS 手册](macos-runbook.md) · [Android 手册](android.md)
 
 全局顺序为电脑先验收、手机后验收，之后才在手机下载官方 App 并登录 / 订阅，最后登录电脑。新装用户无需安装 Claude 就能执行这些网络测试；初始浏览器旧会话清理按 macOS 手册第 0 节完成。
 

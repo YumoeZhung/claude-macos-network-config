@@ -2,6 +2,8 @@
 
 现场手机为小米 17、Clash Meta、联通移动数据，也使用 Wi-Fi。手机采用 DNS 跟随选择组的本地配置；它与 Mac 的具体直连策略、客户端覆写并不自动同步。
 
+以下配置步骤由能操作目标手机的 Agent 执行。若当前 Agent 只能操作电脑，交付 Android 专用文件并标记手机待配置。由具备该设备权限的 Agent 完成导入和 VPN 核对后，请用户在手机浏览器验收。系统授权、个人账号登录和付款由本人处理。[浏览器验收表](../README.md#网络检测入口)
+
 早期 DNS 跟随版曾检测到本地联通 DNS。调整后用户反馈，日本节点的 BrowserLeaks DNS 只显示日本，DNSLeakTest 显示日本与美国公共解析器，切美国节点后测试也跟随变化。11 月 26 日，用户另用手机 Chrome 验收了真实 IPv4 配置，三个 Claude 主站出口一致，浏览器未探测到 IPv6，DNSLeakTest Extended 显示东京 Cloudflare。[本次手机实测](ipv4-egress-case.md#手机复测)
 
 ## 设置顺序

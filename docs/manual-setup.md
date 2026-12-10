@@ -1,14 +1,29 @@
-# 登录前人工准备
+# 本机 Agent 首次配置手册
 
-已有本设备的完整配置时，直接从下表选设备，无需安装 Python 或使用 AI。免费网页 AI 可以解释脱敏字段。带节点密码的完整 YAML、订阅链接和原始日志保存在本人设备上。
+**给使用者：** 把 [README 的首次配置指令](../README.md#第一次配置或新增设备)发给能操作这台设备的 Agent。它完成本机检查后，你按[浏览器验收表](../README.md#网络检测入口)看结果。已有定制配置、这次要同步供应商的新节点时，使用[更新指令](../README.md#更新已有订阅)。
 
-| 手里的材料 | 从哪里开始 | 完成标志 |
-|---|---|---|
-| Windows 已有完整 YAML | [Windows 手册](windows-runbook.md)第 1–4 步 | 规则/TUN 生效，浏览器、终端、DNS、IPv6 和必要直连分别有结果 |
-| Mac 已有完整 YAML | 下方 Mac 快速清单及 [macOS 手册](macos-runbook.md)第 0–5 节 | 目标 HTTPS 和 DNS 上游走选定节点，现有上网服务的 IPv6 状态已核对 |
-| 手机已有专用 YAML | [Android 设置表](android.md#clash-meta) | 手机在实际使用的 Wi-Fi 或移动网络上独立通过检查 |
-| 手里只有原生订阅 | 先执行下方首次生成，再选本设备的手册 | 得到可回滚、已用本机内核校验的本地候选 |
-| 供应商更新，已经有定制版 | [定期离线更新](subscription-update.md) | 生成新候选，逐台验收后保留旧版回退 |
+## Agent 从哪里开始
+
+1. 先读 [AGENTS.md](../AGENTS.md)。只读确认目标设备、正在使用的 Claude 会话、当前卡片与末级节点。Claude 仍在工作时保留现场。准备实际改网时，确认相关会话已退出，包括浏览器扩展。按授权备份客户端及系统原值，确认预期出口地区和需要直连的业务。
+2. **已有本设备的完整配置**，直接走下表的设备手册。**只有原生订阅**，Agent 从本机卡片或私有文件找到源 YAML，再按[首次生成](#只有原生订阅时首次在本地生成)建立独立配置。只有订阅链接时，在目标客户端本机私密导入，原始链接、节点字段及整份配置不输出到对话。多份订阅且无法判断来源时，请用户指出卡片名称。
+3. Agent 用实际内核做文件校验，作为新卡导入并核对实际选点、GUI 覆写和连接。准备好后把设备、网络、卡片、末级节点及验收链接发给用户。把用户看到的页面结果与本机证据合在同一份[验收报告](../templates/acceptance-report.md)中。
+
+| 设备 | 配置与无账号检查 |
+|---|---|
+| Windows | [Windows 手册](windows-runbook.md)第 1–4 步。核实 TUN、严格路由、DNS、IPv6 和经授权的业务直连。 |
+| macOS | [macOS 手册](macos-runbook.md)第 0–5 节及下方快速清单。核实目标 HTTPS 和 DNS 上游的实际代理链。 |
+| Android | [手机手册](android.md#设置顺序)。使用手机专用文件，在实际使用的 Wi-Fi 或移动网络上验收。电脑 Agent 只有文件生成权限时，交给能操作手机的 Agent 继续，报告写明「手机待导入／待验收」。 |
+
+## 每台设备选哪一种配置
+
+两版都把常规加密 DNS 发往手动选择的代理组。用于解析代理节点自身的引导 DNS、本机明确保留的直连业务 DNS 另计。区别在于发起 HTTPS 连接时，代理拿到的是域名还是真实目标 IPv4。
+
+| 设备用途 | Agent 采用的配置 |
+|---|---|
+| 新用户希望三个 Claude 主站走 IPv4，电脑使用 TUN 或手机使用 VPN，由 Clash 解析域名 | 优先只生成 `ipv4.yaml`。客户端取得真实 A 记录，嗅探主机名用于分流并保留数值目的地址。Claude 子规则只放行已有目标 IPv4 的连接。三个站本轮是否回显同一公网 IPv4，仍要实测。 |
+| 既有 fake-ip 已验收，或应用必须把域名交给显式代理，而使用者接受远端选择地址族 | 使用 `dns-follow.yaml`。客户端可取得映射地址，内核还原域名后可交给代理节点，远端可能走 IPv4 或 IPv6。仅含域名的请求在 IPv4 版的 Claude 子规则中可能被拒绝。 |
+
+同一张 IPv4 卡可以在手动组内切换多个节点。海豚湾三节点和四节点的同轮候选之间，仅有一项变化：手动组末尾加入已在节点池中的 Game 日本。普通用户从自己的订阅选用本人的节点。需要两种转发方式作对照或备用时才生成两张；提出严格 IPv4 要求时，先解决接管问题再验收。[同节点的转发实测](ipv4-egress-case.md#固定节点比较两种转发方式)
 
 ## Mac 快速清单
 
@@ -16,41 +31,32 @@
 2. Clash Verge → 订阅 → 新建本地配置，导入 Mac 专用 YAML。选「规则」、手动末级节点和 TUN。真实 IPv4 版的 Chrome 使用 TUN 接管，检查系统/PAC/浏览器代理；核对仍需要显式代理的其他应用。本方案让 Chrome 关闭“使用安全 DNS”，由 Clash 解析；代理扩展可以停用。用设置搜索框可直接搜索“安全 DNS”。
 3. 设置 → Clash 设置 → IPv6 关闭；使用文件自带的 DNS 时，关闭会替换它的 GUI DNS 覆写。在「当前配置」核对 `ipv6`、`dns.ipv6`、增强模式和 `nameserver` 末尾的实际选择组。使用 TUN 小齿轮核对自动路由和 DNS 劫持。Mac 的严格路由取值沿用已验收状态；Windows 有独立的多网卡 DNS 检查。
 4. 系统设置 → 网络 → 实际上网服务 → 详细信息 → TCP/IP。GUI 没有关闭 IPv6 的选项时可在终端用 `networksetup -listallnetworkservices` 列出服务，用 `networksetup -getinfo '实际服务名'` 记下原值，再按 macOS 手册仅对适用服务设置。手册同时给出 Off、Automatic、Manual 等状态的恢复原则。[Mac 设置与回滚](macos-runbook.md#4-双层关闭-ipv6)
-5. 在 Chrome 检查 IPinfo 网页出口、CleanIP 三个站点和浏览器 IPv4、DNSLeakTest Extended 完整运营商列表，单看 WebRTC 候选。终端跑 IPv4 成功 + 两个指定公网 IPv6 连接探针，以及三个域名各自的 trace。把实际出口、入口机房与 Clash 连接链对应。业务直连请打开真实业务，由连接界面核对命中。具体命令与判读见 [Mac 无账号验收](macos-runbook.md#5-不登录账号的网络验收)。
+5. Agent 跑 IPv4 成功对照、两个公网 IPv6 字面地址探针和三个域名各自的 trace，核对实际代理链和业务直连。然后请用户在这台 Mac 的浏览器验收三站出口、DNS 和 WebRTC。[Mac 无账号验收](macos-runbook.md#5-不登录账号的网络验收) · [给用户的验收表](../README.md#网络检测入口)
 
 ## 只有原生订阅时，首次在本地生成
 
-在 Clash 订阅卡片找到自己的**原生配置文件**，复制为私有目录中的 `native-before.yaml`。设置页的「当前配置」含 GUI 合并结果和控制器信息，订阅列表 `profiles.yaml` 只保存索引；两者都不作为原生输入。选一个已存在的手动 `select` 组，记下它的准确名称、末级节点以及你确实需要直连的应用/域名。仓库不含任何供应商节点。
+Agent 在 Clash 订阅卡片定位**原生配置文件**，复制为新的私有工作目录中的 `native-before.yaml`。「当前配置」含 GUI 合并结果和控制器信息，`profiles.yaml` 只保存索引。读取源文件中的手动 `select` 组，明确它的实际名称、目标末级节点和需要直连的应用／域名。仓库中的覆写模板只是片段，须配合本人的完整订阅。
 
-下面从下载或克隆的项目根目录运行。一次性安装 Python 3.9+ 与 PyYAML。Windows 使用 PowerShell；如果安装的 Python 只有 `python` 命令，将首行的 `py -3` 换成 `python`。
+下面的命令由 Agent 在项目根目录执行。复用具备仓库依赖的 Python 3.9+ 环境，首次安装依赖才运行环境创建和 pip 命令。将 `templates/profile-overlay.example.yaml` 复制到私有工作目录并命名为 `overlay.yaml`，先合入已确认的业务规则，再生成所需版本。Windows 使用 PowerShell，`$Work` 和 `$Group` 分别取该目录与实际组名，有些安装的 Python 启动命令为 `python`。
 
 ```powershell
 py -3 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r scripts/requirements.txt
 $Py = (Resolve-Path '.\.venv\Scripts\python.exe').Path
-$Work = Read-Host '私有工作目录的完整路径'
-$Group = Read-Host '原生订阅中的手动选择组全名'
-Copy-Item templates/profile-overlay.example.yaml "$Work/overlay.yaml"
-& $Py scripts/build_manual_profile.py --source "$Work/native-before.yaml" --overlay "$Work/overlay.yaml" --selector $Group --platform windows --variant dns-follow --output "$Work/dns-follow.yaml"
 & $Py scripts/build_manual_profile.py --source "$Work/native-before.yaml" --overlay "$Work/overlay.yaml" --selector $Group --platform windows --variant ipv4 --output "$Work/ipv4.yaml"
 ```
 
-Mac 在终端使用下面的命令。先把路径与组名改为自己的值；路径中有空格时保留引号。
+macOS 使用下列命令。`WORK` 和 `GROUP` 取本机定位到的私有目录和组名。
 
 ```sh
 python3 -m venv .venv
 .venv/bin/python -m pip install -r scripts/requirements.txt
-WORK="$HOME/ClaudeNetwork"
-GROUP='填入实际手动组全名'
-mkdir -p "$WORK"
-cp -n templates/profile-overlay.example.yaml "$WORK/overlay.yaml"
-.venv/bin/python scripts/build_manual_profile.py --source "$WORK/native-before.yaml" --overlay "$WORK/overlay.yaml" --selector "$GROUP" --platform mac --variant dns-follow --output "$WORK/dns-follow.yaml"
 .venv/bin/python scripts/build_manual_profile.py --source "$WORK/native-before.yaml" --overlay "$WORK/overlay.yaml" --selector "$GROUP" --platform mac --variant ipv4 --output "$WORK/ipv4.yaml"
 ```
 
-- **两种策略。** DNS 跟随版使用 fake-ip 和绑定手动组的普通加密 DNS；真实 IPv4 版使用 `normal`、保留目标 IPv4 的嗅探、限定目标域名的 IPv4 子规则。若现有 DNS 跟随版已满足需要，可继续用它。生成器保留原生节点、现有组和原规则次序；它不会替人挑选节点或自动删除原生直连例外。
+- **按目标生成。** 上例只生成 IPv4 卡。需要 DNS 跟随版时，用 `--variant dns-follow` 和输出名 `dns-follow.yaml`。需要两种时分别执行。生成器保留原生节点、现有组和原规则次序。Agent 按用户目标确认首选和固定候选，核对最终节点及原生直连例外。
 - **第一次合并。** 可以先私下编辑 `overlay.yaml`，按需要添加精确业务规则。检查原生遗留的 fallback、DNS policy、fake-ip 过滤和路由排除是否符合用途。存在同一项时按结构合并；生成器会拒绝覆盖已有候选，重新生成请给新文件名。供应商若原有 provider 或相对路径资源，需随校验目录准备相应依赖。
 - **手机。** 在独立私有目录放手机自己的原生来源，从上面同一程序执行 `--platform android`。它去除桌面 TUN 块，保留 VPN 接管所需设置；在合并前审查源文件中已有的电脑进程规则和业务 DNS 例外。将手机候选私下传到设备，用手机手册检查附加 HTTP 代理、DNS 劫持、客户端覆写和系统 VPN。
-- **校验后使用。** 在 Verge 设置中找到本机实际内核和 GeoData，按相应电脑手册用 `mihomo -t -d … -f …` 检查。然后新建本地配置，手动选定末级节点。DNS/HTTPS/IPv6 和业务验收都使用加载后的实际路径。若失败，恢复原订阅、原节点及改过的系统/GUI 开关。已有正确候选时直接走导入与验收流程即可。
+- **留给下次更新。** 候选用安装版本的 `mihomo -t -d … -f …` 和独立数据目录校验。导入后核对 GUI 选定的末级节点。按设备保留本轮原生快照、实际验收的派生文件和选点；Agent 在后续[订阅更新](subscription-update.md)时直接读取。失败时按备份恢复，并将问题留在本设备排查。
 
 首次使用 Claude 时，电脑无账号验收 → 手机环境与独立验收 → 手机官方 App、用户登录和订阅 → 电脑复核并登录。已经有同账号手机订阅的人，核对现有权益即可。详情见 [Android 手册](android.md)和[总流程](../README.md)。

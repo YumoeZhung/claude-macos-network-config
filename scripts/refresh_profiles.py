@@ -324,7 +324,7 @@ def refresh_with_policy(template, variant, choices, state, after, previous_fixed
         updated_names = set(updated)
         selected = choices.get(name, members[0])
         if not isinstance(selected, str) or selected not in members or selected not in updated_names:
-            raise ProfileError(f"组「{name}」的已选成员下线、改名或不在该组；请人工选点。")
+            raise ProfileError(f"组「{name}」的已选成员下线、改名或不在该组。请核对同组可选节点和用户的首选。")
         if name not in fixed_groups and tracks_upstream(members, original, nodes, old_nodes):
             retained = [m for m in members if m in updated_names]
             kept = set(retained)
@@ -332,7 +332,7 @@ def refresh_with_policy(template, variant, choices, state, after, previous_fixed
         else:
             # A narrow allowlist must never acquire every new upstream node.
             if not set(members) <= set(original) & updated_names:
-                raise ProfileError(f"组「{name}」的固定成员已下线或所属组已变；请人工处理。")
+                raise ProfileError(f"组「{name}」的固定成员已下线或所属组已变。请核对该设备约定的固定名单。")
             pool = members
             fixed_groups.add(name)
         built_groups.append(dict(group, proxies=[selected] + [m for m in pool if m != selected]))
@@ -701,7 +701,7 @@ def main():
         print("停止：请在本地检查输入格式、文件路径、权限和校验内核。", file=sys.stderr)
         return 1
     print(f"候选已通过 Mihomo 静态校验：{dest}")
-    print("查看相应平台的 report.json，再逐份导入新本地配置并验收实际网络。")
+    print("按 docs/subscription-update.md 核对各端报告。需要启用的设备完成导入和本机检查后，请用户验收浏览器。")
     return 0
 
 

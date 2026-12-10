@@ -1,6 +1,6 @@
-# Windows 人工配置与 DNS 排查
+# Windows 本机 Agent 配置与 DNS 排查
 
-适用于 Chrome、Clash Verge Rev 和 Mihomo。已有完整 YAML 的人从第 1 步开始；只有原生订阅时按[人工准备指南](manual-setup.md)生成本地候选。界面名称参考 Verge Rev 2.4.3；其他版本可从设置页的「当前配置」「配置目录」「内核目录」找实际位置。Agent 使用同一组检查点，填写[验收报告](../templates/acceptance-report.md)。
+适用于 Chrome、Clash Verge Rev 和 Mihomo。Agent 从第 1 步核对现状。只有原生订阅时按[首次配置手册](manual-setup.md)生成候选，已有本设备的完整 YAML 时直接校验。界面名称参考 Verge Rev 2.4.3。Agent 在本机查实际内核、配置与连接，用户负责[浏览器验收](../README.md#网络检测入口)。
 
 ## 1. 记录原值，保留可切回的网络
 
@@ -91,16 +91,16 @@ Get-NetFirewallRule -PolicyStore ActiveStore -Name $ruleName | Format-Table Name
 
 切回记录的旧本地或远程配置和末级节点，再恢复 TUN、严格路由、系统代理/PAC、端口、Chrome 及改过的系统设置；复查 IPv4 与需保留的业务。把无法取得的证据写成“未验证”。首次准备按[手机手册](android.md)独立验收手机，再由用户安装、登录、核对订阅；最后回电脑复核网络并登录。已有手机和账号可以沿用。维护这台 Windows 电脑时只做本设备的网络验收。
 
-## 交给 Windows Codex 复测
+## 交给 Windows Agent 复测
 
-先将两份 Windows YAML 私下放到该电脑的同一文件夹，把路径告诉 Codex。下面的指令适用于已经配置好的 Windows 电脑，也可由本人照着执行。
+这段指令给能操作该 Windows 电脑的 Agent。若文件在另一台电脑生成，先通过私有渠道交接 Windows 子目录。
 
 ```text
 请读本仓库的 AGENTS.md、docs/windows-runbook.md 和 docs/subscription-update.md。我授权你在这台 Windows 上复测我提供的两个本地 YAML。
 
-1. 确认本机没有正在使用的 Claude 会话或依赖本次切换的向日葵远控。记下当前订阅、节点和回滚步骤。用已安装的 Windows Mihomo -t 分别校验两个文件，再导入为两张新卡片。保留原订阅、Typeless 和向日葵的全局直连及 DNS 规则。
+1. 确认本机没有正在使用的 Claude 会话或依赖本次切换的远控。记下当前订阅、节点和回滚步骤。用已安装的 Windows Mihomo -t 分别校验两个文件，再导入为两张新卡片。保留原订阅和已有的业务直连及 DNS 规则，包括本机已配置的 Typeless、向日葵例外。
 2. 逐项读取实际设置。目标是规则模式，TUN、自动路由和严格路由开启，Chrome 安全 DNS、显式系统代理/PAC 和会替换订阅 DNS 的覆写关闭。若有差异，记录具体项。保持 Windows 系统 IPv6 原设置。
-3. 先选 dns-follow.yaml 和 Game 日本，再选 ipv4.yaml 和 Large 日本04。每次核对当前配置的增强模式（分别为 fake-ip 和 normal）、有效严格路由和实际末级节点。保持其他条件相同。若 Game 走兜底组，查看它的完整选择链。
-4. 每版都用新连接，按本手册第 4 节复测三个目标各自的 HTTPS trace 和两个 IPv6 字面地址。用无账号 Chrome 查看 CleanIP 三站及浏览器 IPv6，运行 DNSLeakTest Extended，记录全部运营商和城市。浏览器需要我手动操作的部分告诉我点哪里，尚未取得的项目标“待测”。不要为了复现故障而关闭严格路由，也无需登录 Claude。
-5. 每版一行反馈内核版本和校验结果、增强模式、严格路由、末级节点、三个 HTTP 状态与是否同一 IPv4、loc/colo、浏览器 IPv6、两个 IPv6 探针和 DNS 运营商/地区（是否含本地运营商）。再写明最终启用的卡片。若 Large 通过就留在主用。若有故障，恢复测试前可用的卡片和节点。只反馈这些结果，订阅凭据及完整日志留在本机。
+3. 依次验证 dns-follow.yaml 和 ipv4.yaml，选点以我的配置和更新报告为准（海豚湾案例分别为 Game 日本、Large 日本04）。每次核对当前配置的增强模式（分别为 fake-ip 和 normal）、有效严格路由和实际末级节点。若经过嵌套代理组，查清完整选择链。
+4. 每版都用新连接，按本手册第 4 节复测三个目标各自的 HTTPS trace 和两个 IPv6 字面地址。每张卡的终端和连接表查完后，保持卡片及节点，发我 CleanIP、Net.Coffee、DNSLeakTest Extended 的链接，等我反馈这张卡的浏览器结果再切下一张。未取得的项目写「待测」。保持严格路由，验收期间保持 Claude 退出。
+5. 每版一行记录内核版本及校验、增强模式、严格路由、末级节点、三个 HTTP 状态、是否同一 IPv4、loc/colo、浏览器 IPv6、两个 IPv6 探针和 DNS 运营商/地区。分别注明终端实测和我反馈的结果。最终启用我指定且已通过的主用卡，若有故障按记录恢复。订阅凭据及完整日志留在本机。
 ```

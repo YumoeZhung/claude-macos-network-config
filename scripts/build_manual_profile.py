@@ -199,7 +199,7 @@ def write_new(path, candidate):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="离线合并人工配置候选；不联网、不加载、不修改系统。")
+    parser = argparse.ArgumentParser(description="在本地从原生订阅生成本设备的候选配置。")
     parser.add_argument("--source", type=Path, required=True)
     parser.add_argument("--overlay", type=Path, required=True)
     parser.add_argument("--selector", required=True)
@@ -214,9 +214,8 @@ def main():
         message = str(exc) if isinstance(exc, ProfileError) else "文件操作失败或 YAML 结构过深；请检查本地文件与权限。"
         print(f"停止：{message}", file=sys.stderr)
         return 1
-    print("已生成本地候选。下一步用当前 Mihomo 校验，再按设备手册导入。")
-    print("必须人工审查：DNS policy / fallback、TUN 排除项、直连规则、GUI 覆写、最终组选点。")
-    print("继续 docs/manual-setup.md 的内核校验及设备验收；本结果不是网络通过证明。")
+    print("已生成本地候选。按 docs/manual-setup.md 用本机 Mihomo 校验后导入。")
+    print("核对 DNS policy / fallback、TUN 排除项、直连规则、GUI 覆写和实际连接，再请用户验收浏览器。")
     return 0
 
 

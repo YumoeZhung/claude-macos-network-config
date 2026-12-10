@@ -28,7 +28,7 @@ python3 scripts/inspect_macos.py
 
 ## 1. 记录基线和私下备份
 
-已经拿到本机专用 YAML 时，可从[人工快速清单](manual-setup.md#mac-快速清单)完成备份、导入与 GUI 核对，再回到本手册做终端验收。
+已经拿到本机专用 YAML 时，Agent 按[Mac 快速清单](manual-setup.md#mac-快速清单)完成备份、校验、导入与 GUI 核对，再做本手册的终端验收。用户在该设备按[浏览器验收表](../README.md#网络检测入口)反馈结果。
 
 已有两张 Mac 本地配置卡片时，保持 TUN 接管 Chrome，使用订阅自带的 DNS。切换时查卡片、末级节点和生效的增强模式。[Game 日本和 Large 日本04 切换表](subscription-update.md#切换主用和备用)
 

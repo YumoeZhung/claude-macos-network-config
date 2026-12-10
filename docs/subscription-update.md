@@ -1,23 +1,28 @@
-# 不使用 AI 的定期订阅更新
+# 本机 Agent 订阅更新手册
 
-选择本地代码转换。相同输入可以重算、逐字段核对，并用自己的内核验证。供应商能改节点、规则、协议乃至实际出口，文件通过检查仍需设备实测。
+**给使用者：** 把 [README 的订阅更新指令](../README.md#更新已有订阅)发给本机 Agent，告诉它更新哪些设备。知道上次保存位置就给本地路径。Agent 负责找文件、运行更新器、处理报错和检查实际网络。等它报出本机已启用的卡片和末级节点，再按[浏览器验收表](../README.md#网络检测入口)看结果。
 
-**更新失败时**，先用本轮真实快照检查差异。给网页版 ChatGPT 的材料可以从结构统计和报错开始，需要逐字段比较时再附四份真实文件的脱敏副本。[结构检查](#原生代理组或规则大改时) · [可复制的排障提示词](chatgpt-update-repair.md)
+## Agent 先做什么
+
+1. 读 [AGENTS.md](../AGENTS.md)。先盘点本机卡片、现用节点、用户授权的设备与 Claude 会话。会话仍在使用时，可核对已落盘的文件副本。刷新远程卡片、切换和主动探测等到相关会话退出。
+2. 找**上次已验收的完整输出目录**，复制到本轮私有工作目录。常规更新只需新增一份输入：本轮拉取的原生卡片源文件，保存为工作目录中的 `native-after.yaml`。每张本地卡保留本设备的分流、DNS 和选点。只有原生且从未配置过时，走[首次配置](manual-setup.md)。
+3. 确认要维护的设备和卡片。只有一张 IPv4 卡时就更新这一张。主备节点可以在同一张卡片内切换。若同一设备确实维护两张名单不同的 IPv4 卡，给每张卡留独立的工作目录和报告，两边都可以叫 `ipv4.yaml`。按范围生成[单端候选](#每次运行)或[多端候选](#一次生成三端配置)。核对报告、固定名单和内核校验，异常按[停止原因](#更新器停止时)处理。
+4. 在能操作的目标设备导入新本地卡并复核生效配置、末级节点、终端和连接链，再让本人验收浏览器。只有生成权限的其他设备交付对应子目录，标「待导入／待验收」。按端记录已验收的版本和旧卡位置。下次更新沿用实际通过的那一版。
 
 ## 第一次留好基线
 
-从同一设备和供应商取三份**订阅卡片源文件**，在用户自己的本地目录放下表中的文件。Windows 可选用户目录下不经云盘同步的文件夹，Mac 亦然。Mac、Windows、Android 分目录。普通远程订阅的「更新」只更新原生，两个本地派生版各自独立。
+第一次接手已有定制卡、但没有完整输出目录时，Agent 按下表还原基线。来源须对应同一设备和供应商，取订阅卡片引用的源文件。真实资料在本机私有目录处理，Mac、Windows、Android 分目录。远程卡片上的「更新」仅刷新原生订阅。
 
 | 私有文件 | 从哪里取得 |
 |---|---|
 | `native-before.yaml` | 点击更新**之前**，复制原生订阅卡片引用的 YAML。若有自动更新，先保存与定制版对应的快照 |
-| `dns-follow.yaml` | 当前已验收的 DNS 跟随本地订阅原件（fake-ip） |
-| `ipv4.yaml` | 当前已验收的真实 IPv4 本地订阅原件（normal、sniffer 和子规则） |
+| `dns-follow.yaml` | 维护 DNS 跟随版时使用本设备已验收的该卡片原件（fake-ip） |
+| `ipv4.yaml` | 维护 IPv4 优化版时使用本设备已验收的该卡片原件（normal、sniffer 和子规则） |
 | `native-after.yaml` | 复制本轮实际拉取成功的原生卡片源文件。用供应商的新地址重新导入时，取新卡片的源 YAML |
 | `selections.json`（可选） | GUI 保存的实际选点可能优先于 YAML 首项。两者不同时按下面示例记录 |
 | 上轮的 `report.json`（已有则保留） | 核对旧原生的 SHA256 和设备归属，继承各版本的固定节点名单。首次建基线时可省略 |
 
-正在使用的客户端和远程任务应先结束，再在对应设备更新或切换。验收后保留整个输出目录，包括 `report.json`。下次补上新原生订阅卡片的 `native-after.yaml`。已经更新而基线遗失时，先找私有备份。缺少可信基线时，重新建副本，逐项恢复并复核已有规则、组及选点，再留好基线。[首次生成](manual-setup.md)
+原生已经更新且旧快照遗失时，先找同轮私有备份。找不到可信的旧原生时，停止增量更新，保留旧卡，以新原生在独立目录[重新建候选](manual-setup.md)，逐项迁移用户已确认的分流、固定组和首选，并重新验收。不要把新原生同时当成新旧两个快照。
 
 本地 JSON 可以记录两份文件各自的首选。下面是占位示例，填写时从本机手动组复制**完整名称**，包括空格、表情及节点名的后缀。随私有候选已有选点文件时直接沿用。未列出的组保留其文件第一项。
 
@@ -30,48 +35,46 @@
 
 ## 每次运行
 
-从项目根目录运行，依赖安装见[人工指南](manual-setup.md)。在 Verge「设置 → 内核目录」找到随附程序，或在任务管理器对实际运行的 Mihomo 打开文件位置；「配置目录」中找当前的 `Country.mmdb` 等地理数据。指向这两个真实位置，不使用 GUI 程序充当内核。macOS 可在 Finder 对 Clash Verge 应用“显示包内容”，查看 `Contents/MacOS`。已有 Python 环境后，转换本身使用本地输入。
+Agent 从项目根目录运行，Python 环境见[首次配置手册](manual-setup.md#只有原生订阅时首次在本地生成)。从实际进程或 Verge 的「内核目录」定位安装版本的 Mihomo，从「配置目录」定位 `Country.mmdb` 等 GeoData。macOS 的程序可位于应用包的 `Contents/MacOS`。Windows 示例中将 `$Work`、`$Core`、`$Geo` 分别设为工作目录、内核可执行文件和 GeoData 目录的完整路径。macOS 示例的变量名使用大写。
+
+以下示例维护一张卡。工作副本里只放本轮选定的派生模板，`selections.json` 如存在，仅保留该版本的选点。若由双版改为单版，在新副本中进行，上轮 `report.json` 原样复制。若本来就要维护双版，务必同时放入两张模板并在以下命令加 `--require-both`，任一缺失则整批停止。
 
 Windows PowerShell：
 
 ```powershell
-$Work = Read-Host '保存四个 YAML 的私有目录'
-$Core = Read-Host 'Mihomo 可执行文件的完整路径'
-$Geo = Read-Host '保存 Country.mmdb 等数据的目录'
-& .\.venv\Scripts\python.exe scripts/refresh_profiles.py $Work --platform windows --core $Core --geo-dir $Geo --require-both
+& .\.venv\Scripts\python.exe scripts/refresh_profiles.py $Work --platform windows --core $Core --geo-dir $Geo
 if ($LASTEXITCODE -ne 0) { throw '本次没有生成候选，请查看上方原因。' }
 ```
 
-macOS 终端（将三个路径替换为实际位置）：
+macOS 终端：
 
 ```sh
-.venv/bin/python scripts/refresh_profiles.py "$HOME/ClaudeNetwork" --platform mac --core '/实际路径/verge-mihomo' --geo-dir '/实际路径/Clash 数据目录' --require-both
+.venv/bin/python scripts/refresh_profiles.py "$WORK" --platform mac --core "$CORE" --geo-dir "$GEO"
 ```
 
-两份都要维护就保留 `--require-both`。缺少任何一份、首选节点下线或任一内核校验失败，整批停止，旧卡片仍可用。有意只维护一种的设备可以省略此参数，只放那一种模板。
+首选节点下线或内核校验失败时停止，旧文件保留。供应商若已停用旧节点或凭据，需要单独核实旧卡可达性。
 
 `--platform` 填**要导入配置的设备**。例如，在 Mac 上给手机生成时填 `android`。上轮报告已记录平台时，工具会沿用并核对。首次使用没有平台记录的旧基线时，显式填写才能启用该设备的检查。
 
-成功时打印一个新 `candidates-…` 目录。在 `report.json` 的 `profiles` 下确认有 `dns-follow` 和 `ipv4` 两项，看各自的 `selections`、规则数、文件 SHA256 以及本轮节点变动数。把两份 YAML 各自导入为**新的本地配置**，保留旧卡片。若后来改过派生规则或 GUI 选点，先同步回私有工作副本，再做下次更新。
+成功时打印一个新 `candidates-…` 目录。在 `report.json` 的 `profiles` 下核对本轮请求的版本、各自的 `selections`、规则数、文件 SHA256 及节点变动数。每张候选导入为**新的本地配置**，保留旧卡片。若后来改过派生规则或 GUI 选点，先同步回私有工作副本，再做下次更新。
 
 ## 一次生成三端配置
 
-三端使用同一份原生订阅时，在一台电脑上加 `--all-platforms`，一次生成六份 YAML。更新器只读取顶层的一个 `native-after.yaml`，Mac、Windows、Android 分别沿用自己的两份模板和选点。每个平台输出 `dns-follow.yaml`（本例首选 Game 日本）和 `ipv4.yaml`（本例首选 Large 日本04）。
+**三端各维护一张卡。** Agent 把同一份新原生复制到三个设备各自的工作副本，按上节分别运行 `--platform mac`、`--platform windows`、`--platform android`。各端只放所需的一份模板。三次运行各自产出结果，等三份都通过内核校验再交付。原始基线分别保留。
+
+**三端各维护两张卡。** 三端使用同一份原生订阅时，在一台电脑上加 `--all-platforms`，一次生成六份 YAML。这个参数要求双版齐全。更新器只读取顶层的一个 `native-after.yaml`，Mac、Windows、Android 分别沿用自己的两份模板和选点。每个平台输出 `dns-follow.yaml`（本例首选 Game 日本）和 `ipv4.yaml`（本例首选 Large 日本04）。
 
 在私有目录下放好 `mac`、`windows`、`android` 三个子目录。每个子目录使用对应设备上轮输出的 `native-before.yaml`、两份派生 YAML、已有的 `selections.json` 和 `report.json`。第一次建基线可使用旧版工具的文件和报告。将本轮最新的原生卡片另存为这三个目录旁边的 `native-after.yaml`。从项目根目录执行。
 
-**在 Mac 上生成六份。** 将三个路径换成本机实际位置。
+**在 Mac 上生成六份。** `WORK` 指向包含三个设备子目录的工作目录。
 
 ```sh
-.venv/bin/python scripts/refresh_profiles.py '/实际路径/三端私有目录' --all-platforms --core '/实际路径/verge-mihomo' --geo-dir '/实际路径/Clash 数据目录'
+.venv/bin/python scripts/refresh_profiles.py "$WORK" --all-platforms --core "$CORE" --geo-dir "$GEO"
 ```
 
 **在 Windows 上生成六份。** 在 PowerShell 中执行。
 
 ```powershell
-$Work = Read-Host '三端私有目录的完整路径'
-$Core = Read-Host 'Mihomo 可执行文件的完整路径'
-$Geo = Read-Host '保存 GeoData 的目录'
 & .\.venv\Scripts\python.exe scripts/refresh_profiles.py $Work --all-platforms --core $Core --geo-dir $Geo
 if ($LASTEXITCODE -ne 0) { throw '三端更新未完成，请查看上方原因。' }
 ```
@@ -96,7 +99,7 @@ if ($LASTEXITCODE -ne 0) { throw '三端更新未完成，请查看上方原因�
 | macOS · Clash Verge | 规则模式，TUN、自动路由开，Chrome 走 TUN，系统 HTTP 代理/PAC 关，DNS 随订阅。Mac 的严格路由及网络服务 IPv6 沿用本机已验收值 | 换 Mac 专用卡片，核对末级节点及增强模式。连接页确认新请求经过该节点 |
 | Android · Clash Meta | Android VPN 保持接管，**网络 → 系统代理（为 VPN 附加 HTTP 代理）关**，DNS 劫持开。覆写 → DNS → 增强模式选「不修改」。保留“始终开启的 VPN”和“屏蔽未使用 VPN 的所有连接” | 换手机专用配置后按需重连 VPN、核对节点。切回 Game 可以继续关闭附加 HTTP 代理，再用手机浏览器独立复验 |
 
-增强模式由两份文件各自提供。Game 版使用 `fake-ip`，浏览器可从 Clash 收到映射地址，常规 DoH 绑定手动组。代理远端仍可能按域名选择目标地址族。Large 04 版使用 `normal`，应用先取得真实 A 记录。嗅探保留数值目标，Claude 子规则要求收到 IPv4。把域名直接交给显式 HTTP 代理可能触发 `MATCH,REJECT`。切换时无需手动来回改增强模式、TUN 栈或操作系统 IPv6。若合并结果不符，查全局与该卡片的覆写。DNS 跟随版的兜底组若命中，还要核对它指向手动代理组。[转发方式对照](ipv4-egress-case.md#固定节点比较两种转发方式)
+增强模式由各自的文件提供。DNS 跟随版使用 `fake-ip`，浏览器可从 Clash 收到映射地址，常规 DoH 绑定手动组。代理远端仍可能按域名选择目标地址族。IPv4 优化版使用 `normal`，应用先取得真实 A 记录。嗅探保留数值目标，Claude 子规则要求收到 IPv4。把域名直接交给显式 HTTP 代理可能触发 `MATCH,REJECT`。同一 Game 节点可用于两种转发方式。换卡时核对合并结果、该卡片的覆写和末级节点，沿用已验收的系统 IPv6 和 TUN 栈。若命中兜底组，检查它最终指向所选代理。[转发方式对照](ipv4-egress-case.md#固定节点比较两种转发方式)
 
 **以往实机结果。** 11 月 25 日在 Mac 上比较两版时沿用了同一套系统网络设置。11 月 26 日在 Android 上，Large 04 起初能开普通网站，三个 Claude 主站却只有耗时。用户确认增强模式已是「不修改」、DNS 劫持和两项 VPN 保护已开。新版文件只增补注释。关闭附加 HTTP 系统代理后，三站显示同一 IPv4，Extended 列出东京 Cloudflare。旧 Game 版曾在原设置下使用过，现有手机记录未覆盖关掉附加代理后两版来回切换的同轮对照。12 月 2 日在 Windows 上，用户只开启严格路由后，先前混在 Cloudflare 中的中国移动 DNS 就消失了。这项设置可作为两版共同的起点。[手机实测](ipv4-egress-case.md#手机复测) · [Windows 严格路由实测](windows-runbook.md#3-dns-出现本地运营商时)
 
@@ -104,7 +107,7 @@ if ($LASTEXITCODE -ne 0) { throw '三端更新未完成，请查看上方原因�
 
 **每次实际换卡。** 先完成受换网影响的任务，退出 Claude 并停用其浏览器扩展，记录旧卡片与末级节点，再按表切换。固定新卡片和节点，用三条新的无账号连接分别查三个主站的出口、地址族和代理链。两版都核对常规 DNS 是否经所选节点。验收 IPv4 出口优化版时，比较**同一轮**三个站是否看到同一个 IPv4。若要把 DNS 跟随版作为同一 IPv4 的备用，也对它执行这项检查。
 
-在本设备运行 DNSLeakTest Extended，记录解析器运营商和城市。DNS 解析器的地址可以不同于网页出口。Windows 另用终端复核三站及两个公网 IPv6 字面地址。出现本地运营商解析器、三站只有耗时或实际节点不符时，切回此前通过的卡片和节点。本设备无账号验收通过后再恢复使用 Claude。[Windows 命令](windows-runbook.md#4-浏览器与终端分别验收) · [Mac 命令](macos-runbook.md#5-不登录账号的网络验收) · [手机验收](android.md#手机验收)
+Agent 在电脑复核三站和两个公网 IPv6 字面地址。本人在本设备浏览器检查 CleanIP、Net.Coffee 和 DNSLeakTest Extended，反馈实际结果。解析器地址可以不同于网页出口。出现本地运营商解析器、三站只有耗时或实际节点不符时，Agent 排查本机路径，必要时恢复此前可用的卡片和节点并复测。本设备无账号验收通过后再恢复使用 Claude。[Windows 命令](windows-runbook.md#4-浏览器与终端分别验收) · [Mac 命令](macos-runbook.md#5-不登录账号的网络验收) · [手机验收](android.md#手机验收)
 
 12 月 2 日，用户在 Windows 上用同一套开关验收了两张卡片，最后选回 Large 日本04 主用。Game 版的 Extended 列出日本和美国的 Google，Large 04 版列出两个位于日本的 Cloudflare，两轮均未见中国移动。下次更新沿用这对已验收的 YAML、配套原生基线及选点文件。更早的派生卡片可以从 Verge 移除。[Windows 真机验收](ipv4-egress-case.md#windows-真机验收) · [移除旧卡片](windows-runbook.md#6-回滚与登录顺序)
 
@@ -113,29 +116,42 @@ if ($LASTEXITCODE -ne 0) { throw '三端更新未完成，请查看上方原因�
 普通更新发现新协议、规则提供方或分流变化会停下来。先从项目根目录对实际私有工作目录运行结构检查。这个命令只读文件，不需要内核。单平台工作目录省略 `--all-platforms`。
 
 ```sh
-.venv/bin/python scripts/refresh_profiles.py '/实际路径/三端私有目录' --all-platforms --inspect
+.venv/bin/python scripts/refresh_profiles.py "$WORK" --all-platforms --inspect
 ```
 
 ```powershell
-$Work = Read-Host '三端私有目录的完整路径'
 & .\.venv\Scripts\python.exe scripts/refresh_profiles.py $Work --all-platforms --inspect
 ```
 
-在本机编辑器比较 `native-before.yaml` 和 `native-after.yaml`，看节点的协议、传输和证书选项，查看原生新增或删除的组、规则与 DNS，再核对旧派生版各组首选及固定成员。结构统计方便定位这些变化。它不读取 GUI 当前选点，也不测试出口。
+Agent 在本机比较 `native-before.yaml` 和 `native-after.yaml` 的节点协议、传输、证书选项、组引用、规则和 DNS，再查旧派生版的首选与固定成员。只输出结构差异和必要的结论，完整节点和凭据留在文件内。`--inspect` 用于定位差异，GUI 现用选点另行读取。
 
-- **要采用新原生的分组或规则**，在新原生的独立副本中重新应用本设备的 DNS、IPv4 子规则、选点和业务例外。按新组名检查所有规则和 DNS 引用，再运行设备验收。[人工准备指南](manual-setup.md)
-- **要继续使用本设备已验收的分流，只换节点**，复制检查输出末行的新版 SHA-256，在前文生成候选的命令末尾追加 `--reviewed-node-pool 摘要`。三端保留 `--all-platforms --core … --geo-dir …`，单端保留 `--platform mac --require-both` 等原参数。原生文件随后有变化时，旧摘要会被拒绝。
+- **要采用新原生的分组或规则**，在新原生的独立副本中重新应用本设备的 DNS、IPv4 子规则、选点和业务例外。按新组名检查所有规则和 DNS 引用，再运行设备验收。[首次配置手册](manual-setup.md)
+- **要继续使用本设备已验收的分流，只换节点**，复核之后，将本轮检查输出末行的新版 SHA-256 作为 `--reviewed-node-pool` 的值，追加到原生成命令。单端沿用对应的 `--platform`，单端维护双版时也保留 `--require-both`。三端各两版的整批命令沿用 `--all-platforms`。原生快照变化后需要重新复核。
 
 后一种方式整条更新内联节点，保留每张旧卡片的组名、规则顺序、DNS 与嗅探。包含整个旧节点池的组随节点增减，固定组保留原名单，嵌套组继续引用本地组。首选或固定成员消失时会停下。原生的远程规则集及其 URL 不会写入候选。本模式支持已审查字段的 SS、SSR、AnyTLS，遇到动态节点 provider、未知节点字段或出站链要再审查。节点的 `skip-cert-verify: true` 会随节点原样保留，表示客户端跳过对代理节点服务器证书的验证。
 
 成功后保留各端完整候选目录和报告。下次继续使用本地分组时，复核新的原生快照并提供本轮摘要。若节点减少到只剩固定组中的几个成员，报告仍记得这个组是固定名单，下次新增的节点不会混入。首次仅有四份 YAML 时，工具从文件首项和当前成员恢复首选与可识别的固定组。
 
-## 自动做什么，何时需要人判断
+## 更新器停止时
+
+Agent 先保留工作目录和旧卡片，用停止行中的平台、文件及本机实物定位问题。
+
+| 现象 | Agent 在本机处理 |
+|---|---|
+| 缺 Python 依赖、GeoData 或内核校验失败 | 核对实际解释器、安装版本的 Mihomo 和数据目录。在隔离目录用同一内核重现具体文件的错误。 |
+| 上轮报告的摘要不符 | 找回同一设备同一轮的原生快照、派生文件和报告。保留原报告用于核对。 |
+| 首选或固定成员下线 | 对照同组实际可用成员。已有明确替代选择时在副本更新选点及相应固定名单，否则把可选节点和影响告诉用户，等用户选定再生成。 |
+| 原生重组、增加协议或 provider | 执行上面的结构检查。按用户已经说明的分流目标处理，逐项复核后才可使用本轮摘要。遇到未知字段时保留停止保护。 |
+| 合法输入仍被拒绝，或候选丢失已有 DNS、规则、选点 | 在项目副本用无凭据的最小样例重现，修复更新器并补回归测试。用项目 Python 执行 `-m unittest discover -s tests`，再以真实输入的私有副本和本机 Mihomo 重跑。 |
+
+修复后检查正常样例能生成、首选下线时停止、三端模式最后一份校验失败时整批不发布。确认输出中的节点取自新版，且设备的 DNS、规则顺序、固定名单和首选符合预期。再继续导入、运行态检查及用户浏览器复验。[公开测试输入](../examples/refresh-repair/) · [更新器回归测试](../tests/test_refresh_profiles.py)
+
+## 更新器检查哪些内容
 
 - 工具按 Mihomo 实际读取的 DNS 出站核对 `nameserver` 和已配置的通用 `fallback`。它们都应通过同一手动组，并沿该组的首选链到达代理节点。节点引导 DNS 单独配置。直连业务沿用设备模板的独立 DNS 策略。原生订阅调整有顺序的 DNS 策略时会提示复核。
 - IPv4 版会检查 TLS 嗅探是否覆盖 443 并保留数值目标，以及三个主站是否进入先接收 IPv4、再拒绝其他请求的子规则。本仓库的三个平台都把该子规则放在首位。前置的普通域名业务规则可以保留，只要能排除对三个主站的匹配。前置端口、地址或复杂逻辑规则可能先截获流量，工具会提示复核顺序。实际客户端覆写、DNS 出口和转发结果仍按设备手册验收。
 - 选点 JSON 出现重复键、节点凭据被 YAML 读成数字或布尔值、已有节点的出站链或接口设置变化时会停止。遇到凭据类型提示时，先在私有原件中确认字面值及引号，保留前导零等字符。工具的错误消息无需附上凭据。
 - 从新版原生读取整条节点记录，包括地址、认证和协议参数。普通全量组随节点上下线更新，保留原优先顺序。固定组只保留自己的名单。全量组的首选下线时，可从新旧两份都存在的同组成员里重新选点，写进 `selections.json` 后重跑。固定组成员下线时，还要复核该设备对应模板中的固定名单。
 - 沿用两份派生版各自的 DNS、IPv6、TUN、嗅探、子规则、有序规则及业务例外。上游有新增/删改/重排规则、组成员策略和其他顶层字段变化时会提示复核；不会在不知情时覆盖新规则，也不会把已撤销的直连例外加回来。遇到冲突，用本地编辑器的「选择以进行比较」比较原生前后两份，按业务保留或调整每份定制，再用本机内核与目标端验收，留好新基线。
-- 适用范围是这里的**内联节点和显式手动组**。动态 provider、自动组、新协议、独立节点定制与源数据不符等情况交给人工审查。相同名字的节点即使改了密码也可更新，若运营商换了实际出口，运行态仍要复核。
-- 工具读取更新前后快照，在临时目录校验所有候选后才一次交付。原生远程订阅仍由 Clash 更新。用户无需付费模型、订阅 URL 或把整份配置粘贴到聊天。回滚时在设备切回旧卡片和节点，再按记录恢复 GUI 与系统开关。
+- 适用范围是这里的**内联节点和显式手动组**。动态节点 provider、自动组、新协议、独立节点定制与源数据不符等情况由 Agent 在本机审查。相同名字的节点即使改了密码也可更新，运营商换了实际出口时在目标设备复核。
+- 工具读取更新前后快照，在临时目录校验所有候选后才一次交付。原生远程订阅由 Clash 更新。回滚时在设备切回旧卡片和节点，再按记录恢复 GUI 与系统开关。
